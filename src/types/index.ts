@@ -1,5 +1,4 @@
 export type Task = {
-  id: number
   name: string
   startDate: string // Date, "YYYY-MM-DD" format
   endDate: string // Date, "YYYY-MM-DD" format
@@ -7,8 +6,9 @@ export type Task = {
 }
 
 export type Project = {
-  id: number
+  id: string
   name: string
   startDate: string // Date, "YYYY-MM-DD" format
   tasks: Task[]
+  version: number
 }
