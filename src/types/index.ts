@@ -9,7 +9,6 @@ export type Task = {
 export type Project = {
   id: string
   name: string
-  startDate: string // Date, "YYYY-MM-DD" format
   tasks: Task[]
   version: number
 }
