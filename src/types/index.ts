@@ -1,4 +1,5 @@
 export type Task = {
+  id: string
   name: string
   startDate: string // Date, "YYYY-MM-DD" format
   endDate: string // Date, "YYYY-MM-DD" format
