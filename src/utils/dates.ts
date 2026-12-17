@@ -1,0 +1,53 @@
+import {
+  addDays as addDaysToDate,
+  differenceInCalendarDays,
+  format,
+  parseISO,
+} from "date-fns"
+import type { Task } from "../types"
+
+// Every date in the app is a "YYYY-MM-DD" string. These helpers are the only
+// place that converts to and from Date objects.
+
+const DATE_FORMAT = "yyyy-MM-dd"
+
+export function toDate(date: string): Date {
+  return parseISO(date) // local midnight, so no time zone shift
+}
+
+export function toDateString(date: Date): string {
+  return format(date, DATE_FORMAT)
+}
+
+export function todayString(): string {
+  return toDateString(new Date())
+}
+
+// Whole days from `from` to `to` (negative if `to` is earlier)
+export function daysBetween(from: string, to: string): number {
+  return differenceInCalendarDays(toDate(to), toDate(from))
+}
+
+export function addDays(date: string, days: number): string {
+  return toDateString(addDaysToDate(toDate(date), days))
+}
+
+// Task length in days. End dates are exclusive, so Jul 1 -> Jul 2 is 1 day.
+export function taskDuration(task: Task): number {
+  return daysBetween(task.startDate, task.endDate)
+}
+
+export type DateRange = { start: string; end: string }
+
+// Earliest start and latest end of all tasks, or null when there are none.
+// "YYYY-MM-DD" strings sort correctly as text, so no parsing is needed.
+export function getProjectRange(tasks: Task[]): DateRange | null {
+  if (tasks.length === 0) return null
+  let start = tasks[0].startDate
+  let end = tasks[0].endDate
+  for (const task of tasks) {
+    if (task.startDate < start) start = task.startDate
+    if (task.endDate > end) end = task.endDate
+  }
+  return { start, end }
+}
