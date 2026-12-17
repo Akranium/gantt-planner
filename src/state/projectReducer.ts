@@ -1,9 +1,11 @@
 import type { Project, Task } from "../types"
 
-type ProjectAction =
+export type ProjectAction =
   | { type: "addTask"; task: Task }
   | { type: "updateTask"; task: Task }
   | { type: "removeTask"; id: string }
+  | { type: "renameProject"; name: string }
+  | { type: "replaceProject"; project: Project }
 
 function projectReducer(state: Project, action: ProjectAction): Project {
   switch (action.type) {
@@ -18,6 +20,10 @@ function projectReducer(state: Project, action: ProjectAction): Project {
           t.id === action.task.id ? action.task : t,
         ),
       }
+    case "renameProject":
+      return { ...state, name: action.name }
+    case "replaceProject":
+      return action.project
   }
 }
 

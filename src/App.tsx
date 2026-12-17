@@ -1,6 +1,7 @@
 import "./App.css"
 import TaskList from "./components/TaskList"
 import TaskForm from "./components/TaskForm"
+import Toolbar from "./components/Toolbar"
 import { sampleProject } from "./data/sampleProject"
 import { useEffect, useReducer, useState } from "react"
 import projectReducer from "./state/projectReducer"
@@ -30,8 +31,26 @@ function App() {
 
   return (
     <>
-      <h1>Mapplan</h1>
-      <h2>{project.name}</h2>
+      <header className="app-header">
+        <h1>Mapplan</h1>
+        <Toolbar
+          project={project}
+          onReplace={(next) => {
+            dispatch({ type: "replaceProject", project: next })
+            setEditingId(null)
+          }}
+        />
+      </header>
+
+      <input
+        className="project-name"
+        aria-label="Project name"
+        value={project.name}
+        onChange={(e) =>
+          dispatch({ type: "renameProject", name: e.target.value })
+        }
+      />
+
       <TaskList
         tasks={project.tasks}
         onEdit={setEditingId}
