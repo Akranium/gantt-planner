@@ -1,5 +1,6 @@
 import "./App.css"
 import TaskList from "./components/TaskList"
+import TaskForm from "./components/TaskForm"
 import { sampleProject } from "./data/sampleProject"
 import { useReducer } from "react"
 import projectReducer from "./state/projectReducer"
@@ -14,6 +15,7 @@ function App() {
         tasks={project.tasks}
         onDelete={(id) => dispatch({ type: "removeTask", id: id })}
       />
+      <TaskForm onAdd={(task) => dispatch({ type: "addTask", task: task })} />
     </>
   )
 }
