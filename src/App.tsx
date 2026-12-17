@@ -1,6 +1,6 @@
-import './App.css'
-import TaskList from './components/TaskList'
-import { sampleProject } from './data/sampleProject'
+import "./App.css"
+import TaskList from "./components/TaskList"
+import { sampleProject } from "./data/sampleProject"
 
 function App() {
   return (

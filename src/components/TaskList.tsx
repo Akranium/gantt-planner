@@ -17,14 +17,14 @@ function TaskList({ tasks }: TaskListProps) {
       </thead>
 
       <tbody>
-          {tasks.map((task) => (
-            <tr key={task.id}>
-              <td>{task.name}</td>
-              <td>{task.startDate}</td>
-              <td>{task.endDate}</td>
-              <td>{task.progress}%</td>
+        {tasks.map((task) => (
+          <tr key={task.id}>
+            <td>{task.name}</td>
+            <td>{task.startDate}</td>
+            <td>{task.endDate}</td>
+            <td>{task.progress}%</td>
           </tr>
-          ))}
+        ))}
       </tbody>
     </table>
   )
