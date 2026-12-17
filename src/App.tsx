@@ -46,16 +46,18 @@ function App() {
         />
       </header>
 
-      <input
-        className="project-name"
-        aria-label="Project name"
-        value={project.name}
-        onChange={(e) =>
-          dispatch({ type: "renameProject", name: e.target.value })
-        }
-      />
+      <div className="project-bar">
+        <input
+          className="project-name"
+          aria-label="Project name"
+          value={project.name}
+          onChange={(e) =>
+            dispatch({ type: "renameProject", name: e.target.value })
+          }
+        />
+        <ZoomControl zoom={zoom} onChange={setZoom} />
+      </div>
 
-      <ZoomControl zoom={zoom} onChange={setZoom} />
       <Timeline
         tasks={project.tasks}
         zoom={zoom}

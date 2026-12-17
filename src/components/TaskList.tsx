@@ -8,11 +8,13 @@ type TaskListProps = {
 
 function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
   if (tasks.length === 0) {
-    return <p>No tasks yet. Add your first task below.</p>
+    return (
+      <p className="empty-message">No tasks yet. Add your first task below.</p>
+    )
   }
 
   return (
-    <table>
+    <table className="task-table">
       <thead>
         <tr>
           <th>Name</th>

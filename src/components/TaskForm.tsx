@@ -78,7 +78,7 @@ function TaskForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="task-form" onSubmit={handleSubmit}>
       <h3>{isEditing ? "Edit task" : "Add task"}</h3>
       <label>
         Name
@@ -138,13 +138,19 @@ function TaskForm({
           })}
         </fieldset>
       )}
-      <button type="submit">{isEditing ? "Save" : "Add"}</button>
-      {isEditing && onCancel && (
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
+      <div className="form-actions">
+        <button type="submit">{isEditing ? "Save" : "Add"}</button>
+        {isEditing && onCancel && (
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
-      {error && <p role="alert">{error}</p>}
     </form>
   )
 }
