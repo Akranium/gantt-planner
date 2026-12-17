@@ -31,6 +31,13 @@ describe("projectReducer", () => {
     expect(next.tasks).toEqual([taskB])
   })
 
+  it("removes references to a deleted task from other tasks", () => {
+    const dependent = { ...taskB, dependencyIds: ["a"] }
+    const start = { ...project, tasks: [taskA, dependent] }
+    const next = projectReducer(start, { type: "removeTask", id: "a" })
+    expect(next.tasks).toEqual([{ ...dependent, dependencyIds: [] }])
+  })
+
   it("renames the project", () => {
     const next = projectReducer(project, { type: "renameProject", name: "X" })
     expect(next.name).toBe("X")

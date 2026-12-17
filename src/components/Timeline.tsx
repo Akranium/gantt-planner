@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react"
 import type { Task } from "../types"
 import { daysBetween, todayString } from "../utils/dates"
+import { isDependencyBroken } from "../utils/dependencies"
 import {
   PIXELS_PER_DAY,
   applyDrag,
@@ -15,6 +16,7 @@ const HEADER_HEIGHT = 44
 const ROW_HEIGHT = 32
 const BAR_HEIGHT = 18
 const HANDLE_WIDTH = 8 // grab area at each end of a bar for resizing
+const ARROW_GAP = 8 // how far arrows stick out from a bar before turning
 
 type TimelineProps = {
   tasks: Task[]
@@ -50,6 +52,33 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
 
   // Converts a date to an x position in pixels
   const xOf = (date: string) => daysBetween(range.start, date) * dayWidth
+
+  // Tasks as currently shown: the dragged one at its preview position
+  const shownTasks = tasks.map((task) =>
+    drag?.taskId === task.id
+      ? applyDrag(task, drag.mode, drag.deltaDays)
+      : task,
+  )
+  const rowCenter = (row: number) =>
+    HEADER_HEIGHT + row * ROW_HEIGHT + ROW_HEIGHT / 2
+
+  // An arrow from the end of `from` (in row fromRow) to the start of `to`
+  function arrowPath(from: Task, fromRow: number, to: Task, toRow: number) {
+    const sx = xOf(from.endDate)
+    const sy = rowCenter(fromRow)
+    const tx = xOf(to.startDate)
+    const ty = rowCenter(toRow)
+    if (tx >= sx + 2 * ARROW_GAP) {
+      // Enough room: out, down (or up), and into the next bar
+      return `M ${sx} ${sy} H ${sx + ARROW_GAP} V ${ty} H ${tx}`
+    }
+    // The next task starts too early: go around between the two rows
+    const between = ty > sy ? ty - ROW_HEIGHT / 2 : ty + ROW_HEIGHT / 2
+    return (
+      `M ${sx} ${sy} H ${sx + ARROW_GAP} V ${between} ` +
+      `H ${tx - ARROW_GAP} V ${ty} H ${tx}`
+    )
+  }
 
   function startDrag(e: PointerEvent, task: Task, mode: DragMode) {
     if (e.button !== 0) return // left mouse button, touch or pen only
@@ -198,13 +227,49 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
             />
           )}
 
+          {/* Arrowheads, used by the dependency lines below */}
+          <defs>
+            {["arrow", "arrow-broken"].map((id) => (
+              <marker
+                key={id}
+                id={id}
+                className={id}
+                viewBox="0 0 8 8"
+                refX="8"
+                refY="4"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path d="M 0 0 L 8 4 L 0 8 z" />
+              </marker>
+            ))}
+          </defs>
+
+          {/* Dependency arrows; red when a task starts too early */}
+          {shownTasks.flatMap((task, row) =>
+            (task.dependencyIds ?? []).map((depId) => {
+              const depRow = shownTasks.findIndex((t) => t.id === depId)
+              if (depRow === -1) return null
+              const dep = shownTasks[depRow]
+              const broken = isDependencyBroken(task, dep)
+              return (
+                <path
+                  key={`${depId}->${task.id}`}
+                  className={
+                    broken ? "timeline-arrow is-broken" : "timeline-arrow"
+                  }
+                  d={arrowPath(dep, depRow, task, row)}
+                  markerEnd={broken ? "url(#arrow-broken)" : "url(#arrow)"}
+                />
+              )
+            }),
+          )}
+
           {/* Task bars: full length, then the finished part on top.
               While dragging, the bar shows where it would land. */}
           {tasks.map((original, row) => {
-            const task =
-              drag?.taskId === original.id
-                ? applyDrag(original, drag.mode, drag.deltaDays)
-                : original
+            const task = shownTasks[row]
             const x = xOf(task.startDate)
             const barWidth = xOf(task.endDate) - x
             const y =

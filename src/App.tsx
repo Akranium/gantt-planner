@@ -71,6 +71,7 @@ function App() {
       <TaskForm
         key={editingTask?.id ?? "new"}
         initialTask={editingTask}
+        allTasks={project.tasks}
         onSubmit={(task) => {
           if (editingTask) {
             dispatch({ type: "updateTask", task })

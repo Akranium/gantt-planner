@@ -19,6 +19,7 @@ function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
           <th>Start Date</th>
           <th>End Date</th>
           <th>Progress</th>
+          <th>Depends on</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -30,6 +31,12 @@ function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
             <td>{task.startDate}</td>
             <td>{task.endDate}</td>
             <td>{task.progress}%</td>
+            <td>
+              {(task.dependencyIds ?? [])
+                .map((id) => tasks.find((t) => t.id === id)?.name)
+                .filter(Boolean)
+                .join(", ")}
+            </td>
             <td>
               <button onClick={() => onEdit(task.id)}>Edit</button>
               <button onClick={() => onDelete(task.id)}>Delete</button>

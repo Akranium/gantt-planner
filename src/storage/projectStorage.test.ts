@@ -27,6 +27,28 @@ describe("parseProject", () => {
     expect(parseProject({ ...sampleProject, version: 99 })).toBeNull()
   })
 
+  it("keeps valid dependencies and drops links to missing tasks", () => {
+    const [a, b] = sampleProject.tasks
+    const data = {
+      ...sampleProject,
+      tasks: [a, { ...b, dependencyIds: [a.id, "missing"] }],
+    }
+    expect(parseProject(data)?.tasks[1].dependencyIds).toEqual([a.id])
+  })
+
+  it("rejects dependency loops and duplicate ids", () => {
+    const [a, b] = sampleProject.tasks
+    const loop = {
+      ...sampleProject,
+      tasks: [
+        { ...a, dependencyIds: [b.id] },
+        { ...b, dependencyIds: [a.id] },
+      ],
+    }
+    expect(parseProject(loop)).toBeNull()
+    expect(parseProject({ ...sampleProject, tasks: [a, a] })).toBeNull()
+  })
+
   it("drops unknown extra fields", () => {
     const withExtra = { ...sampleProject, extra: true }
     expect(parseProject(withExtra)).toEqual(sampleProject)

@@ -85,3 +85,23 @@
 .timeline svg.is-dragging * {
   cursor: grabbing;
 }
+
+/* Dependency arrows */
+.timeline-arrow {
+  fill: none;
+  stroke: #7a8494;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.timeline-arrow.is-broken {
+  stroke: #e5484d;
+}
+
+.arrow path {
+  fill: #7a8494;
+}
+
+.arrow-broken path {
+  fill: #e5484d;
+}
