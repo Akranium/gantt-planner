@@ -2,9 +2,10 @@ import type { Task } from "../types"
 
 type TaskListProps = {
   tasks: Task[]
+  onDelete: (id: string) => void
 }
 
-function TaskList({ tasks }: TaskListProps) {
+function TaskList({ tasks, onDelete }: TaskListProps) {
   return (
     <table>
       <thead>
@@ -13,6 +14,7 @@ function TaskList({ tasks }: TaskListProps) {
           <th>Start Date</th>
           <th>End Date</th>
           <th>Progress</th>
+          <th>Actions</th>
         </tr>
       </thead>
 
@@ -23,6 +25,7 @@ function TaskList({ tasks }: TaskListProps) {
             <td>{task.startDate}</td>
             <td>{task.endDate}</td>
             <td>{task.progress}%</td>
+            <td><button onClick={() => onDelete(task.id)}>Delete</button></td>
           </tr>
         ))}
       </tbody>
