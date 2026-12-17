@@ -3,21 +3,32 @@ import type { Task } from "../types"
 import { validateTask } from "../utils/validateTask"
 
 type TaskFormProps = {
-  onAdd: (task: Task) => void
+  // When given, the form edits this task; otherwise it creates a new one
+  initialTask?: Task
+  onSubmit: (task: Task) => void
+  onCancel?: () => void
 }
 
-function TaskForm({ onAdd }: TaskFormProps) {
-  const [name, setName] = useState("")
-  const [startDate, setStartDate] = useState("")
-  const [endDate, setEndDate] = useState("")
-  const [progress, setProgress] = useState("")
+function TaskForm({ initialTask, onSubmit, onCancel }: TaskFormProps) {
+  const isEditing = initialTask !== undefined
+
+  // Initial values are read only on the first render. App gives this form a
+  // different `key` per task, so switching tasks creates a fresh form.
+  const [name, setName] = useState(initialTask?.name ?? "")
+  const [startDate, setStartDate] = useState(initialTask?.startDate ?? "")
+  const [endDate, setEndDate] = useState(initialTask?.endDate ?? "")
+  const [progress, setProgress] = useState(
+    initialTask ? String(initialTask.progress) : "",
+  )
   const [error, setError] = useState("")
 
   function handleSubmit(e: SubmitEvent) {
     e.preventDefault()
 
     const task: Task = {
-      id: crypto.randomUUID(),
+      // Keep any fields this form doesn't edit, and the id when editing
+      ...initialTask,
+      id: initialTask?.id ?? crypto.randomUUID(),
       name: name.trim(),
       startDate,
       endDate,
@@ -31,15 +42,19 @@ function TaskForm({ onAdd }: TaskFormProps) {
     }
 
     setError("")
-    onAdd(task)
-    setName("")
-    setStartDate("")
-    setEndDate("")
-    setProgress("")
+    onSubmit(task)
+
+    if (!isEditing) {
+      setName("")
+      setStartDate("")
+      setEndDate("")
+      setProgress("")
+    }
   }
 
   return (
     <form onSubmit={handleSubmit}>
+      <h3>{isEditing ? "Edit task" : "Add task"}</h3>
       <label>
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -70,7 +85,12 @@ function TaskForm({ onAdd }: TaskFormProps) {
           onChange={(e) => setProgress(e.target.value)}
         />
       </label>
-      <button type="submit">Add</button>
+      <button type="submit">{isEditing ? "Save" : "Add"}</button>
+      {isEditing && onCancel && (
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
     </form>
   )
