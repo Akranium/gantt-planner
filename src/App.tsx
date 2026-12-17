@@ -56,7 +56,12 @@ function App() {
       />
 
       <ZoomControl zoom={zoom} onChange={setZoom} />
-      <Timeline tasks={project.tasks} zoom={zoom} />
+      <Timeline
+        tasks={project.tasks}
+        zoom={zoom}
+        onTaskChange={(task) => dispatch({ type: "updateTask", task })}
+        onEdit={setEditingId}
+      />
 
       <TaskList
         tasks={project.tasks}

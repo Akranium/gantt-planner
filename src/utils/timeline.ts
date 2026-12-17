@@ -32,24 +32,31 @@ export const PIXELS_PER_DAY: Record<Zoom, number> = {
 // Empty space added before the first task and after the last one
 const PADDING_DAYS: Record<Zoom, number> = { day: 3, week: 7, month: 14 }
 
+// The range snaps to these boundaries, so the chart only shifts when a task
+// crosses one (not on every small drag of the earliest task)
+const ALIGN_UNIT: Record<Zoom, "week" | "month"> = {
+  day: "week",
+  week: "month",
+  month: "month",
+}
+
 function alignStart(date: string, zoom: Zoom): string {
-  if (zoom === "week") {
+  if (ALIGN_UNIT[zoom] === "week") {
     return toDateString(startOfWeek(toDate(date), { weekStartsOn: 1 }))
   }
-  if (zoom === "month") return toDateString(startOfMonth(toDate(date)))
-  return date
+  return toDateString(startOfMonth(toDate(date)))
 }
 
 // The range end is exclusive, so round up to the next boundary
 function alignEnd(date: string, zoom: Zoom): string {
   const aligned = alignStart(date, zoom)
   if (aligned === date) return date
-  if (zoom === "week") return addDays(aligned, 7)
+  if (ALIGN_UNIT[zoom] === "week") return addDays(aligned, 7)
   return toDateString(addMonths(toDate(aligned), 1))
 }
 
 // The visible part of the calendar: all tasks plus some padding, snapped to
-// whole weeks or months. With no tasks, shows the next month from today.
+// whole weeks (day zoom) or months. With no tasks, shows the next month from today.
 export function getTimelineRange(
   tasks: Task[],
   zoom: Zoom,
@@ -103,4 +110,30 @@ export function getTimelineScale(range: DateRange, zoom: Zoom): TimelineScale {
   }
 
   return scale
+}
+
+// What part of a bar is being dragged
+export type DragMode = "move" | "resize-start" | "resize-end"
+
+// The task after dragging by `deltaDays`. Resizing never makes a task
+// shorter than one day (end dates are exclusive).
+export function applyDrag(task: Task, mode: DragMode, deltaDays: number): Task {
+  if (mode === "move") {
+    return {
+      ...task,
+      startDate: addDays(task.startDate, deltaDays),
+      endDate: addDays(task.endDate, deltaDays),
+    }
+  }
+  if (mode === "resize-start") {
+    const latestStart = addDays(task.endDate, -1)
+    const startDate = addDays(task.startDate, deltaDays)
+    return {
+      ...task,
+      startDate: startDate < latestStart ? startDate : latestStart,
+    }
+  }
+  const earliestEnd = addDays(task.startDate, 1)
+  const endDate = addDays(task.endDate, deltaDays)
+  return { ...task, endDate: endDate > earliestEnd ? endDate : earliestEnd }
 }

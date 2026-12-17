@@ -57,7 +57,12 @@ function TaskForm({ initialTask, onSubmit, onCancel }: TaskFormProps) {
       <h3>{isEditing ? "Edit task" : "Add task"}</h3>
       <label>
         Name
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          // Jump to the form when editing starts (e.g. from a bar click)
+          autoFocus={isEditing}
+        />
       </label>
       <label>
         Start Date

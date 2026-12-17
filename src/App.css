@@ -31,6 +31,7 @@
 .timeline svg {
   display: block;
   font-size: 12px;
+  user-select: none;
 }
 
 .timeline-weekend {
@@ -67,4 +68,20 @@
 
 .timeline-bar-progress {
   fill: #3b73d9;
+}
+
+/* Dragging bars. touch-action stops touch drags from scrolling the page. */
+.timeline-bar-group {
+  cursor: grab;
+  touch-action: none;
+}
+
+.timeline-handle {
+  fill: transparent;
+  cursor: ew-resize;
+}
+
+.timeline svg.is-dragging,
+.timeline svg.is-dragging * {
+  cursor: grabbing;
 }
