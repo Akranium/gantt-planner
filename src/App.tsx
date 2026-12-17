@@ -2,12 +2,23 @@ import "./App.css"
 import TaskList from "./components/TaskList"
 import TaskForm from "./components/TaskForm"
 import { sampleProject } from "./data/sampleProject"
-import { useReducer, useState } from "react"
+import { useEffect, useReducer, useState } from "react"
 import projectReducer from "./state/projectReducer"
+import { loadProject, saveProject } from "./storage/projectStorage"
 
 function App() {
-  const [project, dispatch] = useReducer(projectReducer, sampleProject)
+  // The third argument runs once on startup: use saved data if there is any
+  const [project, dispatch] = useReducer(
+    projectReducer,
+    sampleProject,
+    (fallback) => loadProject() ?? fallback,
+  )
   const [editingId, setEditingId] = useState<string | null>(null)
+
+  // Save after every change to the project
+  useEffect(() => {
+    saveProject(project)
+  }, [project])
 
   // Look the task up from state, so the form always edits the current version
   const editingTask = project.tasks.find((t) => t.id === editingId)
