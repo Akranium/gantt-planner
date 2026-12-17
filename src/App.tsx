@@ -2,10 +2,13 @@ import "./App.css"
 import TaskList from "./components/TaskList"
 import TaskForm from "./components/TaskForm"
 import Toolbar from "./components/Toolbar"
+import Timeline from "./components/Timeline"
+import ZoomControl from "./components/ZoomControl"
 import { sampleProject } from "./data/sampleProject"
 import { useEffect, useReducer, useState } from "react"
 import projectReducer from "./state/projectReducer"
 import { loadProject, saveProject } from "./storage/projectStorage"
+import type { Zoom } from "./utils/timeline"
 
 function App() {
   // The third argument runs once on startup: use saved data if there is any
@@ -15,6 +18,7 @@ function App() {
     (fallback) => loadProject() ?? fallback,
   )
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [zoom, setZoom] = useState<Zoom>("week")
 
   // Save after every change to the project
   useEffect(() => {
@@ -50,6 +54,9 @@ function App() {
           dispatch({ type: "renameProject", name: e.target.value })
         }
       />
+
+      <ZoomControl zoom={zoom} onChange={setZoom} />
+      <Timeline tasks={project.tasks} zoom={zoom} />
 
       <TaskList
         tasks={project.tasks}
