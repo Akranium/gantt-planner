@@ -10,7 +10,10 @@ function App() {
     <>
       <h1>Mapplan</h1>
       <h2>{project.name}</h2>
-      <TaskList tasks={project.tasks} onDelete={(id) => dispatch({ type: "removeTask", id: id})} />
+      <TaskList
+        tasks={project.tasks}
+        onDelete={(id) => dispatch({ type: "removeTask", id: id })}
+      />
     </>
   )
 }

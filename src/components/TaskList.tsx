@@ -25,7 +25,9 @@ function TaskList({ tasks, onDelete }: TaskListProps) {
             <td>{task.startDate}</td>
             <td>{task.endDate}</td>
             <td>{task.progress}%</td>
-            <td><button onClick={() => onDelete(task.id)}>Delete</button></td>
+            <td>
+              <button onClick={() => onDelete(task.id)}>Delete</button>
+            </td>
           </tr>
         ))}
       </tbody>
