@@ -39,6 +39,13 @@ describe("getTimelineRange", () => {
     })
   })
 
+  it("extends a short project to fill the visible width", () => {
+    // Normally Jul 6 - Jul 27 (21 days); 40 days are needed to fill the box
+    const range = getTimelineRange([task], "day", "2026-01-01", 40)
+    expect(range.start).toBe("2026-07-06")
+    expect(range.end).toBe("2026-08-17") // 42 days: rounded up to a Monday
+  })
+
   it("shows the month after today when there are no tasks", () => {
     expect(getTimelineRange([], "day", "2026-07-01")).toEqual({
       start: "2026-06-22",

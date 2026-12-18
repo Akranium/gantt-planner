@@ -45,6 +45,10 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<HTMLDivElement>(null)
 
+  // Width of the visible chart area, kept up to date as the window resizes,
+  // so the range can be extended to fill it when the project is short
+  const [visibleWidth, setVisibleWidth] = useState(0)
+
   // Start scrolled to the first task, and again whenever the zoom changes.
   // Deliberately not on every task change: that would make the chart jump
   // after each drag.
@@ -93,13 +97,28 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     return () => timeline.removeEventListener("wheel", handleWheel)
   }, [hasTasks])
 
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const observer = new ResizeObserver(() =>
+      setVisibleWidth(scroller.clientWidth),
+    )
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [hasTasks])
+
   if (!hasTasks) return null
 
   const isTouch = window.matchMedia("(pointer: coarse)").matches
   const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
 
   const today = todayString()
-  const range = getTimelineRange(tasks, zoom, today)
+  const range = getTimelineRange(
+    tasks,
+    zoom,
+    today,
+    Math.ceil(visibleWidth / PIXELS_PER_DAY[zoom]),
+  )
   const scale = getTimelineScale(range, zoom)
   const dayWidth = PIXELS_PER_DAY[zoom]
 

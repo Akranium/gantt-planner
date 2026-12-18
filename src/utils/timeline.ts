@@ -61,16 +61,19 @@ export function getTimelineRange(
   tasks: Task[],
   zoom: Zoom,
   today: string,
+  minDays = 0, // at least this many days, so a short project fills the box
 ): DateRange {
   const base = getProjectRange(tasks) ?? {
     start: today,
     end: addDays(today, 30),
   }
   const padding = PADDING_DAYS[zoom]
-  return {
-    start: alignStart(addDays(base.start, -padding), zoom),
-    end: alignEnd(addDays(base.end, padding), zoom),
+  const start = alignStart(addDays(base.start, -padding), zoom)
+  let end = alignEnd(addDays(base.end, padding), zoom)
+  if (daysBetween(start, end) < minDays) {
+    end = alignEnd(addDays(start, minDays), zoom)
   }
+  return { start, end }
 }
 
 // A labelled position on the timeline, measured in days from the range start
