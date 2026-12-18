@@ -157,3 +157,19 @@ export function labelFits(
   const room = (nextOffset - tick.offset) * dayWidth
   return tick.label.length * CHAR_WIDTH + LABEL_PADDING <= room
 }
+
+// Where the chart should start scrolled to, in days from the range start:
+// a little before the first task. The range itself starts earlier (it's
+// snapped to whole weeks or months), which on a phone can leave the whole
+// visible area empty.
+export function getInitialScrollDays(
+  tasks: Task[],
+  zoom: Zoom,
+  today: string,
+): number {
+  const projectRange = getProjectRange(tasks)
+  if (projectRange === null) return 0
+  const range = getTimelineRange(tasks, zoom, today)
+  const lead = PADDING_DAYS[zoom]
+  return Math.max(0, daysBetween(range.start, projectRange.start) - lead)
+}

@@ -1,10 +1,11 @@
-import { useRef, useState, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent } from "react"
 import type { Task } from "../types"
 import { daysBetween, todayString } from "../utils/dates"
 import { isDependencyBroken } from "../utils/dependencies"
 import {
   PIXELS_PER_DAY,
   applyDrag,
+  getInitialScrollDays,
   getTimelineRange,
   getTimelineScale,
   labelFits,
@@ -16,7 +17,9 @@ import {
 const HEADER_HEIGHT = 44
 const ROW_HEIGHT = 32
 const BAR_HEIGHT = 18
-const HANDLE_WIDTH = 8 // grab area at each end of a bar for resizing
+// Grab area at each end of a bar for resizing: wider for fingers than for a
+// mouse, but never more than a third of the bar, so short bars can still move
+const HANDLE_WIDTH = { mouse: 8, touch: 20 }
 const ARROW_GAP = 8 // how far arrows stick out from a bar before turning
 
 type TimelineProps = {
@@ -38,8 +41,39 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   // Hooks must run on every render, so they come before the early return
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
-  if (tasks.length === 0) return null
+  // Start scrolled to the first task, and again whenever the zoom changes.
+  // Deliberately not on every task change: that would make the chart jump
+  // after each drag.
+  const hasTasks = tasks.length > 0
+  const initialScroll =
+    getInitialScrollDays(tasks, zoom, todayString()) * PIXELS_PER_DAY[zoom]
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollLeft = initialScroll
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom, hasTasks])
+
+  // On touch screens, a swipe that starts on a bar must drag the bar, not
+  // scroll the chart. CSS touch-action is ignored inside SVG in Chrome, and
+  // React's touch handlers are passive (they can't stop scrolling), so this
+  // listener is added directly with passive: false.
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    function blockScrollOnBars(e: TouchEvent) {
+      if ((e.target as Element).closest(".timeline-bar-group")) {
+        e.preventDefault()
+      }
+    }
+    svg.addEventListener("touchstart", blockScrollOnBars, { passive: false })
+    return () => svg.removeEventListener("touchstart", blockScrollOnBars)
+  }, [hasTasks])
+
+  if (!hasTasks) return null
+
+  const isTouch = window.matchMedia("(pointer: coarse)").matches
+  const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
 
   const today = todayString()
   const range = getTimelineRange(tasks, zoom, today)
@@ -126,7 +160,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
         ))}
       </div>
 
-      <div className="timeline-scroll">
+      <div className="timeline-scroll" ref={scrollRef}>
         <svg
           ref={svgRef}
           className={drag ? "is-dragging" : undefined}
@@ -280,6 +314,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
             const barWidth = xOf(task.endDate) - x
             const y =
               HEADER_HEIGHT + row * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2
+            const handleWidth = Math.min(handleBase, barWidth / 3)
             return (
               <g
                 key={task.id}
@@ -307,17 +342,17 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                 />
                 <rect
                   className="timeline-handle"
-                  x={x - HANDLE_WIDTH / 2}
+                  x={x - handleWidth / 2}
                   y={y}
-                  width={HANDLE_WIDTH}
+                  width={handleWidth}
                   height={BAR_HEIGHT}
                   onPointerDown={(e) => startDrag(e, original, "resize-start")}
                 />
                 <rect
                   className="timeline-handle"
-                  x={x + barWidth - HANDLE_WIDTH / 2}
+                  x={x + barWidth - handleWidth / 2}
                   y={y}
-                  width={HANDLE_WIDTH}
+                  width={handleWidth}
                   height={BAR_HEIGHT}
                   onPointerDown={(e) => startDrag(e, original, "resize-end")}
                 />

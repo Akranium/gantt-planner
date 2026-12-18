@@ -3,6 +3,7 @@ import type { Task } from "../types"
 import {
   applyDrag,
   getTimelineRange,
+  getInitialScrollDays,
   getTimelineScale,
   labelFits,
 } from "./timeline"
@@ -112,5 +113,18 @@ describe("labelFits", () => {
     const range = { start: "2026-11-23", end: "2026-12-28" }
     const { major } = getTimelineScale(range, "day")
     expect(labelFits(major, 0, 35, 32)).toBe(true) // 8 days of November
+  })
+})
+
+describe("getInitialScrollDays", () => {
+  it("scrolls to just before the first task", () => {
+    const late = { ...task, startDate: "2026-07-24", endDate: "2026-07-27" }
+    // Week zoom: range starts Jul 1; 7 days of lead before Jul 24 is Jul 17
+    expect(getInitialScrollDays([late], "week", "2026-01-01")).toBe(16)
+  })
+
+  it("never scrolls before the start, and is 0 with no tasks", () => {
+    expect(getInitialScrollDays([task], "day", "2026-01-01")).toBe(6)
+    expect(getInitialScrollDays([], "day", "2026-01-01")).toBe(0)
   })
 })

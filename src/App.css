@@ -217,7 +217,8 @@ input.project-name:focus {
   fill: var(--accent);
 }
 
-/* Dragging bars. touch-action stops touch drags from scrolling the page. */
+/* Dragging bars. Touch scrolling on bars is blocked in Timeline.tsx, since
+   touch-action isn't applied inside SVG by every browser. */
 .timeline-bar-group {
   cursor: grab;
   touch-action: none;
@@ -284,4 +285,108 @@ button.primary {
   border: none;
   background: var(--bg);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
+}
+
+/* Modal: never taller than the screen; scroll inside if needed */
+.modal {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+/* Phones and narrow windows */
+@media (max-width: 640px) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .toolbar button {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  input.project-name {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .project-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .timeline-labels {
+    flex-basis: 110px;
+    font-size: 0.875rem;
+  }
+
+  .timeline-label {
+    padding: 0 0.5rem;
+  }
+
+  /* Task table becomes one card per task */
+  .task-table thead {
+    display: none;
+  }
+
+  .task-table,
+  .task-table tbody,
+  .task-table tr,
+  .task-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .task-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+  }
+
+  .task-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: none;
+    text-align: right;
+  }
+
+  .task-table td::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .task-table td:first-child {
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .task-table td:first-child::before,
+  .task-table td:last-child::before {
+    content: none;
+  }
+
+  .task-table td:last-child {
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+  }
+
+  .modal {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
+/* iPhones zoom into inputs with text under 16px; this prevents that */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+
+  button {
+    touch-action: manipulation; /* no double-tap zoom delay on buttons */
+    min-height: 2.25rem;
+  }
 }

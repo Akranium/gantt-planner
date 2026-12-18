@@ -31,17 +31,19 @@ function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
       <tbody>
         {tasks.map((task) => (
           <tr key={task.id}>
-            <td>{task.name}</td>
-            <td>{task.startDate}</td>
-            <td>{task.endDate}</td>
-            <td>{task.progress}%</td>
-            <td>
+            {/* data-label: on phones each row becomes a card, and CSS shows
+                these as the labels the hidden header row would give */}
+            <td data-label="Name">{task.name}</td>
+            <td data-label="Start">{task.startDate}</td>
+            <td data-label="End">{task.endDate}</td>
+            <td data-label="Progress">{task.progress}%</td>
+            <td data-label="Depends on">
               {(task.dependencyIds ?? [])
                 .map((id) => tasks.find((t) => t.id === id)?.name)
                 .filter(Boolean)
-                .join(", ")}
+                .join(", ") || "—"}
             </td>
-            <td>
+            <td data-label="Actions">
               <button onClick={() => onEdit(task.id)}>Edit</button>
               <button onClick={() => onDelete(task.id)}>Delete</button>
             </td>
