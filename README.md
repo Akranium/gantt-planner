@@ -1,17 +1,19 @@
 # Mapplan - Gantt Chart Project Planner
 
-Plan a project as a Gantt chart in your browser. Live at
+Plan projects as Gantt charts in your browser. Live at
 [mapplan.vercel.app](https://mapplan.vercel.app).
 
 ## Features
 
-- Add, edit and delete tasks with start/end dates and progress
+- A homepage listing your projects, with their dates and overall progress;
+  create, open and delete projects there
+- Add, edit, copy and delete tasks with start/end dates and progress
 - Gantt timeline with day, week and month zoom, weekends and a today line
 - Drag bars to move tasks, drag their ends to resize, click to edit
 - Drag the small triangle under a bar to set its progress (in steps of 5%)
 - Task dependencies shown as arrows (red when a task starts too early)
 - Saved automatically in your browser (localStorage)
-- Export and import projects as JSON files
+- Export a project as a JSON file, and import one as a new project
 - Light and dark mode, following your system setting
 
 There is no server: all data stays in your browser. Export a JSON backup if
@@ -38,8 +40,13 @@ npm run format       # format with Prettier
 | Folder            | Contents                                            |
 | ----------------- | --------------------------------------------------- |
 | `src/types/`      | Data types (`Project`, `Task`)                      |
-| `src/state/`      | The reducer: every change to the project            |
+| `src/pages/`      | The homepage and the project page                   |
+| `src/state/`      | Reducers (all projects, one project), address hook  |
 | `src/storage/`    | localStorage saving, JSON import/export, validation |
-| `src/utils/`      | Pure, tested logic: dates, timeline scale, deps     |
+| `src/utils/`      | Pure, tested logic: dates, timeline, deps, routes   |
 | `src/components/` | React components                                    |
 | `src/data/`       | Sample project shown on first visit                 |
+
+Each page has its own address: the homepage is `#/` and a project is
+`#/p/<id>`. Using the part after `#` needs no server setup, and the browser's
+back button works.

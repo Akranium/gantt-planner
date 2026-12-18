@@ -94,7 +94,9 @@ input {
   color: inherit;
 }
 
-button {
+/* Links that look like buttons ("← All projects") share the button look */
+button,
+a.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,10 +106,13 @@ button {
   border-radius: 8px;
   background: var(--bg);
   font-weight: 500;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
-button:hover {
+button:hover,
+a.button:hover {
   background: var(--surface);
 }
 

@@ -1,124 +1,71 @@
 import "./App.css"
-import TaskList from "./components/TaskList"
-import TaskForm from "./components/TaskForm"
-import Toolbar from "./components/Toolbar"
-import Timeline from "./components/Timeline"
-import ZoomControl from "./components/ZoomControl"
-import Modal from "./components/Modal"
+import { useEffect, useReducer } from "react"
 import { sampleProject } from "./data/sampleProject"
-import { useEffect, useReducer, useState } from "react"
-import projectReducer from "./state/projectReducer"
+import HomePage from "./pages/HomePage"
+import ProjectPage from "./pages/ProjectPage"
+import { useHashRoute } from "./state/useHashRoute"
+import workspaceReducer from "./state/workspaceReducer"
 import { loadProjects, saveProjects } from "./storage/projectStorage"
-import type { Zoom } from "./utils/timeline"
-
-// Which pop-up form is open, if any
-type FormState = { mode: "add" } | { mode: "edit"; taskId: string } | null
+import { HOME_HASH } from "./utils/route"
 
 function App() {
-  // The third argument runs once on startup: use saved data if there is any
-  const [project, dispatch] = useReducer(
-    projectReducer,
-    sampleProject,
-    (fallback) => loadProjects()?.[0] ?? fallback, // until the homepage exists
+  // The third argument runs once on startup: use saved projects if there
+  // are any, otherwise start with the sample project
+  const [projects, dispatch] = useReducer(
+    workspaceReducer,
+    [sampleProject],
+    (fallback) => loadProjects() ?? fallback,
   )
-  const [form, setForm] = useState<FormState>(null)
-  const [zoom, setZoom] = useState<Zoom>("week")
-
-  // Save after every change to the project
-  useEffect(() => {
-    saveProjects([project])
-  }, [project])
-
-  // Look the task up from state, so the form always edits the current version
-  const editingTask =
-    form?.mode === "edit"
-      ? project.tasks.find((t) => t.id === form.taskId)
+  const route = useHashRoute()
+  const project =
+    route.page === "project"
+      ? projects.find((p) => p.id === route.projectId)
       : undefined
 
-  const openEdit = (taskId: string) => setForm({ mode: "edit", taskId })
-  const closeForm = () => setForm(null)
+  // Save after every change
+  useEffect(() => {
+    saveProjects(projects)
+  }, [projects])
 
-  function handleDelete(id: string) {
-    dispatch({ type: "removeTask", id })
-    if (editingTask?.id === id) closeForm()
+  // An address for a project that doesn't exist (deleted, or a typo):
+  // go to the homepage. replace() keeps it out of the back-button history.
+  const missing = route.page === "project" && !project
+  useEffect(() => {
+    if (missing) window.location.replace(HOME_HASH)
+  }, [missing])
+
+  // The browser tab shows the project's name
+  const title = project ? `${project.name || "Untitled"} – Mapplan` : "Mapplan"
+  useEffect(() => {
+    document.title = title
+  }, [title])
+
+  // Each page starts at the top
+  const pageKey = project?.id ?? "home"
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pageKey])
+
+  if (project) {
+    return (
+      <ProjectPage
+        key={project.id} // a fresh page (zoom, pop-up) for each project
+        project={project}
+        dispatch={(action) =>
+          dispatch({ type: "updateProject", id: project.id, action })
+        }
+      />
+    )
   }
 
   return (
-    <>
-      <header className="app-header">
-        <h1 className="brand">Mapplan</h1>
-        <Toolbar
-          project={project}
-          onReplace={(next) => {
-            dispatch({ type: "replaceProject", project: next })
-            closeForm()
-          }}
-        />
-      </header>
-
-      <div className="project-bar">
-        {/* The pencil shows that the name can be edited */}
-        <label className="project-name-field">
-          <input
-            className="project-name"
-            aria-label="Project name"
-            value={project.name}
-            onChange={(e) =>
-              dispatch({ type: "renameProject", name: e.target.value })
-            }
-          />
-          <svg
-            className="pencil"
-            viewBox="0 0 16 16"
-            width="14"
-            height="14"
-            aria-hidden="true"
-          >
-            <path d="M11.5 2.5l2 2L6 12l-2.75.75L4 10z" />
-          </svg>
-        </label>
-        <div className="project-actions">
-          <button className="primary" onClick={() => setForm({ mode: "add" })}>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path d="M8 3v10M3 8h10" />
-            </svg>
-            Add task
-          </button>
-          <ZoomControl zoom={zoom} onChange={setZoom} />
-        </div>
-      </div>
-
-      <Timeline
-        tasks={project.tasks}
-        zoom={zoom}
-        onTaskChange={(task) => dispatch({ type: "updateTask", task })}
-        onEdit={openEdit}
-      />
-
-      <TaskList
-        tasks={project.tasks}
-        onEdit={openEdit}
-        onCopy={(id) =>
-          dispatch({ type: "copyTask", id, newId: crypto.randomUUID() })
-        }
-        onDelete={handleDelete}
-      />
-
-      {/* One pop-up for both adding and editing. The key gives each task
-          (and "new") a fresh form. */}
-      <Modal open={form !== null} onClose={closeForm}>
-        <TaskForm
-          key={editingTask?.id ?? "new"}
-          initialTask={editingTask}
-          allTasks={project.tasks}
-          onSubmit={(task) => {
-            dispatch({ type: editingTask ? "updateTask" : "addTask", task })
-            closeForm()
-          }}
-          onCancel={closeForm}
-        />
-      </Modal>
-    </>
+    <HomePage
+      projects={projects}
+      onAdd={(newProject) =>
+        dispatch({ type: "addProject", project: newProject })
+      }
+      onDelete={(id) => dispatch({ type: "removeProject", id })}
+    />
   )
 }
 

@@ -11,11 +11,134 @@
 }
 
 .brand {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+/* "Mapplan" links to the homepage but looks like a plain title */
+.brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Homepage: title row, then a grid of project cards */
+.home-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.home-bar h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.6rem;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+}
+
+.count {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  animation: row-in 200ms ease-out;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+@media (hover: hover) {
+  .project-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+    transform: translateY(-1px);
+  }
+}
+
+/* The name is the link; its ::after covers the whole card, so a click
+   anywhere on the card opens the project */
+.project-card-link {
+  padding-right: 2rem; /* room for the delete button */
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.project-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.project-card-link:focus-visible {
+  outline: none;
+}
+
+.project-card:has(.project-card-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.project-card-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.project-card .progress-cell {
+  font-size: 0.875rem;
+}
+
+.project-card .progress-track {
+  width: 100%;
+  flex: 1;
+}
+
+/* Above the card's link, so it can be clicked on its own */
+.project-card-delete {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+}
+
+.home-empty {
+  padding: 3rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.home-empty p {
+  margin: 0.25rem 0;
 }
 
 .toolbar {

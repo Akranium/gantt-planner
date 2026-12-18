@@ -8,7 +8,6 @@ export type ProjectAction =
   // crypto.randomUUID() itself
   | { type: "copyTask"; id: string; newId: string }
   | { type: "renameProject"; name: string }
-  | { type: "replaceProject"; project: Project }
 
 function projectReducer(state: Project, action: ProjectAction): Project {
   switch (action.type) {
@@ -59,8 +58,6 @@ function projectReducer(state: Project, action: ProjectAction): Project {
     }
     case "renameProject":
       return { ...state, name: action.name }
-    case "replaceProject":
-      return action.project
   }
 }
 
