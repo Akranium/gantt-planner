@@ -71,8 +71,20 @@ function TaskForm({
 
   return (
     <form className="task-form" onSubmit={handleSubmit}>
-      <h3>{isEditing ? "Edit task" : "Add task"}</h3>
-      <label>
+      <div className="form-header">
+        <h3>{isEditing ? "Edit task" : "Add task"}</h3>
+        <button
+          type="button"
+          className="ghost icon-button"
+          aria-label="Close"
+          onClick={onCancel}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <label className="span-2">
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
@@ -111,10 +123,12 @@ function TaskForm({
             return (
               <label
                 key={t.id}
+                className="chip-option"
                 title={allowed ? undefined : "This would create a loop"}
               >
                 <input
                   type="checkbox"
+                  className="chip-checkbox"
                   checked={dependencyIds.includes(t.id)}
                   disabled={!allowed}
                   onChange={(e) => toggleDependency(t.id, e.target.checked)}
@@ -125,17 +139,17 @@ function TaskForm({
           })}
         </fieldset>
       )}
-      <div className="form-actions">
-        <button type="submit">{isEditing ? "Save" : "Add"}</button>
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
+      <div className="form-actions">
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit">{isEditing ? "Save" : "Add task"}</button>
+      </div>
     </form>
   )
 }
