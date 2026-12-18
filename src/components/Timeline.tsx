@@ -14,7 +14,6 @@ import {
   getTimelineLayout,
   getTimelineScale,
   labelFits,
-  wheelToScrollLeft,
   type DragMode,
   type Zoom,
 } from "../utils/timeline"
@@ -48,7 +47,6 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const timelineRef = useRef<HTMLDivElement>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
 
   // Width of the visible chart area (the scroll area minus the task-name
@@ -102,34 +100,6 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     }
     svg.addEventListener("touchstart", blockScrollOnBars, { passive: false })
     return () => svg.removeEventListener("touchstart", blockScrollOnBars)
-  }, []) // the timeline is always shown, so attach once
-
-  // The mouse wheel: when there are more tasks than fit, it scrolls them
-  // up/down (the browser does that by itself). Otherwise, and always over
-  // the date header, it scrolls the chart left/right. Like the touch
-  // listener, it needs passive: false to stop the page scrolling.
-  useEffect(() => {
-    const timeline = timelineRef.current
-    const scroller = scrollRef.current
-    if (!timeline || !scroller) return
-    function handleWheel(e: WheelEvent) {
-      if (!scroller || e.ctrlKey) return // Ctrl + wheel is browser zoom
-      const overHeader = (e.target as Element).closest(
-        ".timeline-header, .timeline-corner",
-      )
-      const scrollsVertically = scroller.scrollHeight > scroller.clientHeight
-      if (scrollsVertically && !overHeader) return
-      const next = wheelToScrollLeft(
-        e,
-        scroller.scrollLeft,
-        scroller.scrollWidth - scroller.clientWidth,
-      )
-      if (next === null) return
-      e.preventDefault()
-      scroller.scrollLeft = next
-    }
-    timeline.addEventListener("wheel", handleWheel, { passive: false })
-    return () => timeline.removeEventListener("wheel", handleWheel)
   }, []) // the timeline is always shown, so attach once
 
   useEffect(() => {
@@ -224,7 +194,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   // position: sticky only works inside the element that scrolls, which is
   // why the header and the rows are separate SVGs in the same scroll area.
   return (
-    <div className="timeline" ref={timelineRef}>
+    <div className="timeline">
       <div className="timeline-scroll" ref={scrollRef}>
         <div
           className="timeline-grid"

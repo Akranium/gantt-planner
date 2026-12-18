@@ -5,7 +5,6 @@ import {
   getTimelineLayout,
   getTimelineScale,
   labelFits,
-  wheelToScrollLeft,
 } from "./timeline"
 
 const task: Task = {
@@ -83,36 +82,6 @@ describe("labelFits", () => {
     const range = { start: "2026-11-23", end: "2026-12-28" }
     const { major } = getTimelineScale(range, "day")
     expect(labelFits(major, 0, 35, 32)).toBe(true) // 8 days of November
-  })
-})
-
-describe("wheelToScrollLeft", () => {
-  const down = { deltaX: 0, deltaY: 100, deltaMode: 0 }
-  const up = { deltaX: 0, deltaY: -100, deltaMode: 0 }
-
-  it("scrolls right on wheel down and left on wheel up", () => {
-    expect(wheelToScrollLeft(down, 200, 1000)).toBe(300)
-    expect(wheelToScrollLeft(up, 200, 1000)).toBe(100)
-  })
-
-  it("stops exactly at the ends", () => {
-    expect(wheelToScrollLeft(down, 950, 1000)).toBe(1000)
-    expect(wheelToScrollLeft(up, 50, 1000)).toBe(0)
-  })
-
-  it("lets the page scroll when already at an end", () => {
-    expect(wheelToScrollLeft(down, 1000, 1000)).toBeNull()
-    expect(wheelToScrollLeft(up, 0, 1000)).toBeNull()
-  })
-
-  it("leaves sideways gestures to the browser", () => {
-    const sideways = { deltaX: 50, deltaY: 10, deltaMode: 0 }
-    expect(wheelToScrollLeft(sideways, 200, 1000)).toBeNull()
-  })
-
-  it("converts line-based wheels to pixels", () => {
-    const lines = { deltaX: 0, deltaY: 3, deltaMode: 1 }
-    expect(wheelToScrollLeft(lines, 0, 1000)).toBe(48)
   })
 })
 
