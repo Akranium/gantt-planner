@@ -113,17 +113,24 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
 
   const today = todayString()
+  const dayWidth = PIXELS_PER_DAY[zoom]
+
+  // A short project's range is extended so the grid and dates reach the
+  // right edge. The extension is rounded up to a whole week or month, so it
+  // can be a little wider than the box: the chart is then cut to exactly
+  // the box's width, so it doesn't scroll. Longer projects scroll as usual.
+  const projectRange = getTimelineRange(tasks, zoom, today)
+  const projectWidth =
+    daysBetween(projectRange.start, projectRange.end) * dayWidth
   const range = getTimelineRange(
     tasks,
     zoom,
     today,
-    Math.ceil(visibleWidth / PIXELS_PER_DAY[zoom]),
+    Math.ceil(visibleWidth / dayWidth),
   )
   const scale = getTimelineScale(range, zoom)
-  const dayWidth = PIXELS_PER_DAY[zoom]
-
-  const totalDays = daysBetween(range.start, range.end)
-  const width = totalDays * dayWidth
+  const width = Math.max(projectWidth, visibleWidth)
+  const totalDays = width / dayWidth // days that are actually visible
   const height = HEADER_HEIGHT + tasks.length * ROW_HEIGHT
   const todayOffset = daysBetween(range.start, today)
   const showToday = todayOffset >= 0 && todayOffset * dayWidth < width
