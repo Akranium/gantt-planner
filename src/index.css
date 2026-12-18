@@ -6,11 +6,21 @@
   --text-muted: #5b6270;
   --border: #d0d4dc;
   --border-soft: #e4e7ec;
-  --weekend: #f3f4f6;
+  --weekend: #f5f6f8;
   --accent: #3b73d9;
   --accent-soft: #a8c7fa;
   --danger: #e5484d;
-  --arrow: #7a8494;
+  --arrow: #a0a8b6;
+
+  /* Task bars: the remaining part, the finished part, and the text on each.
+     Finished tasks (100%) use the green "done" set. */
+  --bar: #dbe6fb;
+  --bar-progress: #3b73d9;
+  --bar-text: #1d3768;
+  --bar-text-on-progress: #ffffff;
+  --done: #2f9e6b;
+  --done-soft: #d3efe1;
+  --done-text: #ffffff;
 
   color-scheme: light dark;
   font-family:
@@ -33,10 +43,18 @@
     --text-muted: #9aa1ad;
     --border: #353a45;
     --border-soft: #2a2e37;
-    --weekend: #1b1e24;
+    --weekend: #1a1d23;
     --accent: #5b8ff0;
     --accent-soft: #2f4a7a;
-    --arrow: #8790a0;
+    --arrow: #5f6878;
+
+    --bar: #243552;
+    --bar-progress: #5b8ff0;
+    --bar-text: #d6e2fa;
+    --bar-text-on-progress: #0c1730;
+    --done: #3fb37f;
+    --done-soft: #1f3d31;
+    --done-text: #062014;
   }
 }
 

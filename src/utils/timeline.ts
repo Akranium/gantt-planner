@@ -166,3 +166,52 @@ export function labelFits(
   const room = (nextOffset - tick.offset) * dayWidth
   return tick.label.length * CHAR_WIDTH + LABEL_PADDING <= room
 }
+
+// Rough width in pixels of 12px text, the size used in the chart. Exact
+// measuring would need the DOM; this is close enough to decide whether a
+// label fits.
+export function estimateTextWidth(text: string): number {
+  return text.length * CHAR_WIDTH
+}
+
+export type Point = [x: number, y: number]
+
+// An SVG path through `points` with rounded corners. Each corner is cut by
+// up to `radius` pixels (less on short segments) and replaced by a curve.
+export function roundedPath(points: Point[], radius: number): string {
+  if (points.length === 0) return ""
+  const [first, ...rest] = points
+  let d = `M ${first[0]} ${first[1]}`
+  for (let i = 0; i < rest.length; i++) {
+    const corner = rest[i]
+    const next = rest[i + 1]
+    if (!next) {
+      d += ` L ${corner[0]} ${corner[1]}`
+      break
+    }
+    const prev = i === 0 ? first : rest[i - 1]
+    const r = Math.min(
+      radius,
+      distance(prev, corner) / 2,
+      distance(corner, next) / 2,
+    )
+    const [ax, ay] = towards(corner, prev, r)
+    const [bx, by] = towards(corner, next, r)
+    d += ` L ${ax} ${ay} Q ${corner[0]} ${corner[1]} ${bx} ${by}`
+  }
+  return d
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(b[0] - a[0], b[1] - a[1])
+}
+
+// The point `length` pixels from `from` in the direction of `to`
+function towards(from: Point, to: Point, length: number): Point {
+  const d = distance(from, to)
+  if (d === 0) return from
+  return [
+    from[0] + ((to[0] - from[0]) * length) / d,
+    from[1] + ((to[1] - from[1]) * length) / d,
+  ]
+}

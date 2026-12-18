@@ -3,9 +3,11 @@ import type { Task } from "../types"
 import {
   applyDrag,
   applyProgressDrag,
+  estimateTextWidth,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
+  roundedPath,
 } from "./timeline"
 
 const task: Task = {
@@ -154,5 +156,57 @@ describe("getTimelineLayout", () => {
   it("centers today when there are no tasks", () => {
     const { range } = getTimelineLayout([], "day", "2026-07-15", 11)
     expect(range.start).toBe("2026-07-10") // today is a 1-day "project"
+  })
+})
+
+describe("estimateTextWidth", () => {
+  it("grows with the number of characters", () => {
+    expect(estimateTextWidth("")).toBe(0)
+    expect(estimateTextWidth("abcd")).toBe(2 * estimateTextWidth("ab"))
+  })
+})
+
+describe("roundedPath", () => {
+  it("draws a straight line without curves", () => {
+    expect(
+      roundedPath(
+        [
+          [0, 0],
+          [10, 0],
+        ],
+        4,
+      ),
+    ).toBe("M 0 0 L 10 0")
+  })
+
+  it("rounds a corner with a curve", () => {
+    expect(
+      roundedPath(
+        [
+          [0, 0],
+          [10, 0],
+          [10, 10],
+        ],
+        4,
+      ),
+    ).toBe("M 0 0 L 6 0 Q 10 0 10 4 L 10 10")
+  })
+
+  it("uses a smaller radius on short segments", () => {
+    // The first segment is only 4px long, so the corner cuts 2px
+    expect(
+      roundedPath(
+        [
+          [0, 0],
+          [4, 0],
+          [4, 20],
+        ],
+        6,
+      ),
+    ).toBe("M 0 0 L 2 0 Q 4 0 4 2 L 4 20")
+  })
+
+  it("returns nothing for no points", () => {
+    expect(roundedPath([], 4)).toBe("")
   })
 })

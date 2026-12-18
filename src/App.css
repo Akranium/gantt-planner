@@ -195,6 +195,7 @@ svg.timeline-header {
 }
 
 .timeline-label {
+  font-weight: 500;
   display: flex;
   align-items: center;
   padding: 0 0.75rem;
@@ -235,15 +236,51 @@ svg.timeline-header {
 
 .timeline-today {
   stroke: var(--danger);
-  stroke-width: 2;
+  stroke-width: 1.5;
+  opacity: 0.8;
 }
 
 .timeline-bar {
-  fill: var(--accent-soft);
+  fill: var(--bar);
 }
 
 .timeline-bar-progress {
-  fill: var(--accent);
+  fill: var(--bar-progress);
+}
+
+.is-done .timeline-bar {
+  fill: var(--done-soft);
+}
+
+.is-done .timeline-bar-progress {
+  fill: var(--done);
+}
+
+/* Task names on bars */
+.timeline-bar-text {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--bar-text);
+  pointer-events: none;
+}
+
+.timeline-bar-text.on-progress {
+  fill: var(--bar-text-on-progress);
+}
+
+.is-done .timeline-bar-text.on-progress {
+  fill: var(--done-text);
+}
+
+/* A soft shadow under the hovered bar (mouse only) */
+@media (hover: hover) {
+  .timeline-bar-group:hover .timeline-bar {
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.25));
+  }
+
+  .timeline svg.is-dragging .timeline-bar-group:hover .timeline-bar {
+    filter: none;
+  }
 }
 
 /* Dragging bars. Touch scrolling on bars is blocked in Timeline.tsx, since
@@ -274,7 +311,7 @@ svg.timeline-header {
 }
 
 .timeline-grip {
-  fill: var(--accent);
+  fill: var(--bar-progress);
   opacity: 0.45;
 }
 
@@ -307,7 +344,7 @@ svg.timeline-header {
 .timeline-arrow {
   fill: none;
   stroke: var(--arrow);
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   pointer-events: none;
 }
 

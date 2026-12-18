@@ -12,9 +12,11 @@ import {
   PIXELS_PER_DAY,
   applyDrag,
   applyProgressDrag,
+  estimateTextWidth,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
+  roundedPath,
   type DragMode,
   type Zoom,
 } from "../utils/timeline"
@@ -22,14 +24,17 @@ import {
 // Layout sizes in pixels. The labels column uses the same row height.
 const HEADER_HEIGHT = 44
 const ROW_HEIGHT = 32
-const BAR_HEIGHT = 18
+const BAR_HEIGHT = 20
+const BAR_RADIUS = 5
+const BAR_TEXT_PADDING = 8 // space between a bar's edge and its name
 // Grab area at each end of a bar for resizing: wider for fingers than for a
 // mouse, but never more than a third of the bar, so short bars can still move
 const HANDLE_WIDTH = { mouse: 8, touch: 20 }
 // Grab area of the progress grip, the small triangle under each bar
 const GRIP_WIDTH = { mouse: 14, touch: 28 }
 const GRIP_SIZE = 6 // the triangle's height in pixels
-const ARROW_GAP = 8 // how far arrows stick out from a bar before turning
+const ARROW_GAP = 10 // how far arrows stick out from a bar before turning
+const ARROW_RADIUS = 4 // rounded corners on arrows
 
 type TimelineProps = {
   tasks: Task[]
@@ -164,13 +169,28 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     const ty = rowCenter(toRow)
     if (tx >= sx + 2 * ARROW_GAP) {
       // Enough room: out, down (or up), and into the next bar
-      return `M ${sx} ${sy} H ${sx + ARROW_GAP} V ${ty} H ${tx}`
+      return roundedPath(
+        [
+          [sx, sy],
+          [sx + ARROW_GAP, sy],
+          [sx + ARROW_GAP, ty],
+          [tx, ty],
+        ],
+        ARROW_RADIUS,
+      )
     }
     // The next task starts too early: go around between the two rows
     const between = ty > sy ? ty - ROW_HEIGHT / 2 : ty + ROW_HEIGHT / 2
-    return (
-      `M ${sx} ${sy} H ${sx + ARROW_GAP} V ${between} ` +
-      `H ${tx - ARROW_GAP} V ${ty} H ${tx}`
+    return roundedPath(
+      [
+        [sx, sy],
+        [sx + ARROW_GAP, sy],
+        [sx + ARROW_GAP, between],
+        [tx - ARROW_GAP, between],
+        [tx - ARROW_GAP, ty],
+        [tx, ty],
+      ],
+      ARROW_RADIUS,
     )
   }
 
@@ -427,10 +447,19 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
               const barBottom = y + BAR_HEIGHT
               const draggingProgress =
                 drag?.taskId === task.id && drag.mode === "progress"
+              const done = task.progress >= 100
+              // The name goes inside the bar only if it fits. Not after the
+              // bar: arrows leave from there, and the name column already
+              // labels every row.
+              const nameInside =
+                estimateTextWidth(task.name) + 2 * BAR_TEXT_PADDING <= barWidth
+              const clipId = `progress-clip-${task.id}`
               return (
                 <g
                   key={task.id}
-                  className="timeline-bar-group"
+                  className={
+                    done ? "timeline-bar-group is-done" : "timeline-bar-group"
+                  }
                   onPointerDown={(e) => startDrag(e, original, "move")}
                 >
                   <title>
@@ -442,16 +471,53 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                     y={y}
                     width={barWidth}
                     height={BAR_HEIGHT}
-                    rx={4}
+                    rx={BAR_RADIUS}
                   />
+                  {/* The finished part: the full bar's shape, clipped to
+                      the progress, so its right end is square, not rounded
+                      in the middle of the bar */}
+                  <clipPath id={clipId}>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={progressX - x}
+                      height={BAR_HEIGHT}
+                    />
+                  </clipPath>
                   <rect
                     className="timeline-bar-progress"
                     x={x}
                     y={y}
-                    width={(barWidth * task.progress) / 100}
+                    width={barWidth}
                     height={BAR_HEIGHT}
-                    rx={4}
+                    rx={BAR_RADIUS}
+                    clipPath={`url(#${clipId})`}
                   />
+                  {/* Name on the bar, drawn twice: in the bar's text color,
+                      then in the finished part's text color, clipped to the
+                      finished part. Each half stays readable. */}
+                  {nameInside && (
+                    <>
+                      <text
+                        className="timeline-bar-text"
+                        x={x + BAR_TEXT_PADDING}
+                        y={y + BAR_HEIGHT / 2}
+                        dominantBaseline="central"
+                      >
+                        {task.name}
+                      </text>
+                      <text
+                        className="timeline-bar-text on-progress"
+                        x={x + BAR_TEXT_PADDING}
+                        y={y + BAR_HEIGHT / 2}
+                        dominantBaseline="central"
+                        clipPath={`url(#${clipId})`}
+                      >
+                        {task.name}
+                      </text>
+                    </>
+                  )}
+
                   <rect
                     className="timeline-handle"
                     x={x - handleWidth / 2}
