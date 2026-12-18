@@ -1,0 +1,925 @@
+/* Page layout */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 -1.5rem 1.25rem;
+  padding: 0.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.brand {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+/* "Mapplan" links to the homepage but looks like a plain title */
+.brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Homepage: title row, then a grid of project cards */
+.home-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.home-bar h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+}
+
+.count {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  animation: row-in 200ms ease-out;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+@media (hover: hover) {
+  .project-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+    transform: translateY(-1px);
+  }
+}
+
+/* The name is the link; its ::after covers the whole card, so a click
+   anywhere on the card opens the project */
+.project-card-link {
+  padding-right: 2rem; /* room for the delete button */
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.project-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.project-card-link:focus-visible {
+  outline: none;
+}
+
+.project-card:has(.project-card-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.project-card-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.project-card .progress-cell {
+  font-size: 0.875rem;
+}
+
+.project-card .progress-track {
+  width: 100%;
+  flex: 1;
+}
+
+/* Above the card's link, so it can be clicked on its own */
+.project-card-delete {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+}
+
+.home-empty {
+  padding: 3rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.home-empty p {
+  margin: 0.25rem 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.project-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Project name: looks like a heading, shows it can be edited on hover */
+.project-name-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+input.project-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-color: transparent;
+  background: transparent;
+  min-width: 16rem;
+  padding-right: 2rem;
+  margin-left: -0.6rem; /* line the text up with the content below */
+}
+
+input.project-name:hover {
+  background: var(--surface);
+}
+
+input.project-name:focus {
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+.pencil {
+  position: absolute;
+  right: 0.6rem;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.project-name-field:hover .pencil,
+.project-name:focus + .pencil {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: keep the pencil faintly visible */
+@media (hover: none) {
+  .pencil {
+    opacity: 0.6;
+  }
+}
+
+/* Day / Week / Month: a segmented control, the selected part raised */
+.zoom-control {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.zoom-control button {
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.3rem 0.75rem;
+}
+
+.zoom-control button:hover {
+  color: var(--text);
+}
+
+.zoom-control button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px var(--border-soft);
+}
+
+/* Task table, inside a rounded box like the timeline */
+.task-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.task-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.task-table th,
+.task-table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.task-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.task-table th {
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.task-table td:first-child {
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .task-table tbody tr:hover {
+    background: var(--surface);
+  }
+}
+
+/* Rows fade in when added, and fade out before they are deleted */
+.task-table tbody tr {
+  animation: row-in 200ms ease-out;
+  transition: background-color 150ms ease;
+}
+
+.task-table tbody tr.is-leaving {
+  animation: row-out 180ms ease-in forwards; /* ROW_OUT_MS in TaskList */
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes row-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.date-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A small bar next to the percentage */
+.progress-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  width: 4rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bar);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bar-progress);
+  transition: width 300ms ease;
+}
+
+.progress-track.is-done {
+  background: var(--done-soft);
+}
+
+.progress-track.is-done .progress-fill {
+  background: var(--done);
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chip {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.actions-cell {
+  white-space: nowrap;
+  text-align: right !important;
+}
+
+.actions-cell button + button {
+  margin-left: 0.25rem;
+}
+
+/* Quiet buttons: no box until hovered */
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+button.ghost:hover {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+button.ghost.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Hidden on screen, still read by screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.empty-message {
+  color: var(--text-muted);
+}
+
+/* Add / edit form: two columns, the name and the rest full width */
+.task-form {
+  display: grid;
+  /* minmax(0, 1fr): columns may shrink below their content's natural
+     width; without it, date fields on a phone push the form wider than
+     the pop-up */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.task-form .form-header,
+.task-form .span-2,
+.task-form fieldset,
+.task-form .form-actions,
+.task-form .form-error {
+  grid-column: 1 / -1;
+}
+
+.form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-header h3 {
+  font-size: 1.15rem;
+}
+
+button.icon-button {
+  padding: 0.4rem;
+}
+
+.task-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.task-form label input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.task-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.task-form legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Each dependency is a chip; a ticked one is filled with the accent */
+.task-form label.chip-option {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.task-form label.chip-option:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.task-form label.chip-option:has(:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chip-checkbox {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.form-error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+/* Timeline: one scroll area (both directions) with a fixed maximum height.
+   The date header sticks to the top and the task names to the left. */
+.timeline {
+  --labels-width: 180px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.timeline-scroll {
+  overflow: auto;
+  /* Fixed height, so adding tasks never moves the page: the date header
+     (44px) plus 8 rows of 32px. Must match HEADER_HEIGHT and ROW_HEIGHT
+     in Timeline.tsx. Change the 8 to show more or fewer rows. */
+  height: calc(44px + 8 * 32px);
+}
+
+.timeline-grid {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+
+.timeline-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+svg.timeline-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+
+.timeline-labels {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.timeline-label {
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--border-soft);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.timeline svg {
+  display: block;
+  font-size: 12px;
+  user-select: none;
+}
+
+.timeline-weekend {
+  fill: var(--weekend);
+}
+
+.timeline-row-line,
+.timeline-grid-line {
+  stroke: var(--border-soft);
+}
+
+.timeline-major-line,
+.timeline-header-line {
+  stroke: var(--border);
+}
+
+.timeline-tick {
+  fill: var(--text-muted);
+}
+
+.timeline-major-tick {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.timeline-today {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+.timeline-bar {
+  fill: var(--bar);
+}
+
+.timeline-bar-progress {
+  fill: var(--bar-progress);
+}
+
+.is-done .timeline-bar {
+  fill: var(--done-soft);
+}
+
+.is-done .timeline-bar-progress {
+  fill: var(--done);
+}
+
+/* Task names on bars */
+.timeline-bar-text {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--bar-text);
+  pointer-events: none;
+}
+
+.timeline-bar-text.on-progress {
+  fill: var(--bar-text-on-progress);
+}
+
+.is-done .timeline-bar-text.on-progress {
+  fill: var(--done-text);
+}
+
+/* New bars grow from their start, once, when they first appear */
+.timeline-bar-group {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bar-in 260ms ease-out;
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+.timeline-bar {
+  transition: filter 150ms ease;
+}
+
+/* A soft shadow under the hovered bar (mouse only) */
+@media (hover: hover) {
+  .timeline-bar-group:hover .timeline-bar {
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.25));
+  }
+
+  .timeline svg.is-dragging .timeline-bar-group:hover .timeline-bar {
+    filter: none;
+  }
+}
+
+/* Dragging bars. Touch scrolling on bars is blocked in Timeline.tsx, since
+   touch-action isn't applied inside SVG by every browser. */
+.timeline-bar-group {
+  cursor: grab;
+  touch-action: none;
+}
+
+.timeline-handle {
+  fill: transparent;
+  cursor: ew-resize;
+}
+
+.timeline svg.is-dragging,
+.timeline svg.is-dragging * {
+  cursor: grabbing;
+}
+
+/* Progress grip under each bar: faint until the grip itself is hovered, so
+   it only lights up when dragging would change the progress */
+.timeline-progress-grip {
+  cursor: col-resize;
+}
+
+.timeline-grip-area {
+  fill: transparent;
+}
+
+.timeline-grip {
+  fill: var(--bar-progress);
+  opacity: 0.45;
+  transition: opacity 120ms ease;
+}
+
+/* Only on devices with a real hover (a mouse): phones apply :hover after a
+   tap and keep it, which would leave the grip lit */
+@media (hover: hover) {
+  .timeline-progress-grip:hover .timeline-grip {
+    opacity: 1;
+  }
+}
+
+/* While any bar is being dragged, passing over a grip doesn't light it;
+   only the grip being dragged stays lit */
+.timeline svg.is-dragging .timeline-progress-grip:hover .timeline-grip {
+  opacity: 0.45;
+}
+
+.timeline svg.is-dragging .timeline-progress-grip.is-active .timeline-grip {
+  opacity: 1;
+}
+
+.timeline-progress-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--text);
+  pointer-events: none;
+}
+
+/* Dependency arrows */
+.timeline-arrow {
+  fill: none;
+  stroke: var(--arrow);
+  stroke-width: 1.25;
+  pointer-events: none;
+}
+
+.timeline-arrow.is-broken {
+  stroke: var(--danger);
+}
+
+.arrow path {
+  fill: var(--arrow);
+}
+
+.arrow-broken path {
+  fill: var(--danger);
+}
+
+/* Add task button and zoom, side by side */
+.project-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Pop-up form */
+.modal {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+}
+
+.modal::backdrop {
+  background: rgb(15 18 25 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* The pop-up fades in and rises slightly; the page behind it dims */
+.modal[open] {
+  animation: modal-in 200ms ease-out;
+}
+
+.modal[open]::backdrop {
+  animation: backdrop-in 200ms ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal .task-form {
+  border: 1px solid var(--border-soft);
+  background: var(--bg);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+
+/* Modal: never taller than the screen; scroll inside if needed */
+.modal {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+/* Phones and narrow windows */
+@media (max-width: 640px) {
+  .brand {
+    font-size: 1.4rem;
+  }
+
+  .app-header {
+    margin: 0 -1rem 1rem;
+    padding: 0.25rem 1rem 0.75rem;
+  }
+
+  .toolbar button {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  input.project-name {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .project-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .timeline {
+    --labels-width: 110px;
+  }
+
+  .timeline-labels {
+    font-size: 0.875rem;
+  }
+
+  .timeline-label {
+    padding: 0 0.5rem;
+  }
+
+  /* Task table becomes one card per task */
+  .task-table-wrap {
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .task-table thead {
+    display: none;
+  }
+
+  .task-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .task-table,
+  .task-table tbody,
+  .task-table tr,
+  .task-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .task-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .task-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: none;
+    text-align: right;
+  }
+
+  .task-table td::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .task-table td:first-child {
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .task-table td:first-child::before,
+  .task-table td:last-child::before {
+    content: none;
+  }
+
+  .task-table td:last-child {
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+  }
+
+  .modal {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .task-form {
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+}
+
+/* iPhones zoom into inputs with text under 16px; this prevents that */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+
+  button {
+    touch-action: manipulation; /* no double-tap zoom delay on buttons */
+    min-height: 2.25rem;
+  }
+}

@@ -18,6 +18,7 @@ export const sampleProject: Project = {
       startDate: "2026-07-27",
       endDate: "2027-02-12",
       progress: 59,
+      dependencyIds: ["task-1"],
     },
     {
       id: "task-3",
@@ -25,6 +26,7 @@ export const sampleProject: Project = {
       startDate: "2026-09-08",
       endDate: "2027-03-16",
       progress: 21,
+      dependencyIds: ["task-1"],
     },
   ],
 }

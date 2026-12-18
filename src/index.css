@@ -1,0 +1,208 @@
+/* Colors as variables, so dark mode only has to change them in one place */
+:root {
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --raised: #ffffff; /* the selected zoom button, on a surface */
+  --text: #1f2430;
+  --text-muted: #5b6270;
+  --border: #d0d4dc;
+  --border-soft: #e4e7ec;
+  --weekend: #f5f6f8;
+  --accent: #3b73d9;
+  --accent-hover: #2f62c2;
+  --accent-soft: #a8c7fa;
+  --danger: #e5484d;
+  --arrow: #a0a8b6;
+
+  /* Task bars: the remaining part, the finished part, and the text on each.
+     Finished tasks (100%) use the green "done" set. */
+  --bar: #dbe6fb;
+  --bar-progress: #3b73d9;
+  --bar-text: #1d3768;
+  --bar-text-on-progress: #ffffff;
+  --done: #2f9e6b;
+  --done-soft: #d3efe1;
+  --done-text: #ffffff;
+
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171c;
+    --surface: #1d2027;
+    --raised: #2c303a;
+    --text: #e6e8ec;
+    --text-muted: #9aa1ad;
+    --border: #353a45;
+    --border-soft: #2a2e37;
+    --weekend: #1a1d23;
+    --accent: #5b8ff0;
+    --accent-hover: #74a1f3;
+    --accent-soft: #2f4a7a;
+    --arrow: #5f6878;
+
+    --bar: #243552;
+    --bar-progress: #5b8ff0;
+    --bar-text: #d6e2fa;
+    --bar-text-on-progress: #0c1730;
+    --done: #3fb37f;
+    --done-soft: #1f3d31;
+    --done-text: #062014;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 3rem;
+}
+
+@media (max-width: 640px) {
+  #root {
+    padding: 1rem 1rem 2rem;
+  }
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* Links that look like buttons ("← All projects") share the button look */
+button,
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+a.button:hover {
+  background: var(--surface);
+}
+
+/* Smooth hover and a small press-in on every button */
+button {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 100ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+input:not([type="checkbox"]) {
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+/* Main actions: Add task, and Add / Save in the form */
+button[type="submit"],
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button[type="submit"]:hover,
+button.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Icons inside buttons are drawn with lines in the text color */
+button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+input:not([type="checkbox"]) {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Inputs keep a usable height even when empty. Without this, an empty
+   date input on iPhone collapses (it shows no "mm/dd/yyyy" text), which
+   makes it nearly impossible to tap. */
+input:not([type="checkbox"]) {
+  min-height: 2.25rem;
+}
+
+/* iPhone/iPad Safari only (-webkit-touch-callout exists only there): drop
+   the native date-field styling, which ignores width and centers the text.
+   Tapping still opens the iOS date picker. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    text-align: left;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+/* People who ask their system for less motion get (almost) none. The tiny
+   duration instead of "none" keeps animationend/transitionend events. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
