@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react"
 import type { Task } from "../types"
 import { daysBetween, todayString } from "../utils/dates"
 import { isDependencyBroken } from "../utils/dependencies"
 import {
   PIXELS_PER_DAY,
   applyDrag,
-  getInitialScrollDays,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
@@ -45,20 +50,39 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<HTMLDivElement>(null)
 
-  // Width of the visible chart area, kept up to date as the window resizes,
-  // so the range can be extended to fill it when the project is short
+  // Width of the visible chart area, kept up to date as the window resizes:
+  // it decides whether the project fits (centered) or scrolls
   const [visibleWidth, setVisibleWidth] = useState(0)
 
-  // Start scrolled to the first task, and again whenever the zoom changes.
-  // Deliberately not on every task change: that would make the chart jump
-  // after each drag.
   const hasTasks = tasks.length > 0
-  const initialScroll =
-    getInitialScrollDays(tasks, zoom, todayString()) * PIXELS_PER_DAY[zoom]
+  const today = todayString()
+  const dayWidth = PIXELS_PER_DAY[zoom]
+  const { range, fits } = getTimelineLayout(
+    tasks,
+    zoom,
+    today,
+    visibleWidth / dayWidth,
+  )
+
+  // A scrolling chart starts at the first task (the range begins just
+  // before it). Reset to there whenever the zoom changes.
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollLeft = initialScroll
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (scrollRef.current) scrollRef.current.scrollLeft = 0
   }, [zoom, hasTasks])
+
+  // When the range's start date moves (e.g. after dragging the earliest
+  // task), every bar shifts on screen. In a scrolling chart, scroll by the
+  // same amount so the bars stay where they were. useLayoutEffect runs
+  // before the browser paints, so the jump is never visible.
+  const previous = useRef<{ start: string; zoom: Zoom } | null>(null)
+  useLayoutEffect(() => {
+    const before = previous.current
+    previous.current = { start: range.start, zoom }
+    const scroller = scrollRef.current
+    if (!scroller || !before || before.zoom !== zoom || fits) return
+    const shift = daysBetween(before.start, range.start) * dayWidth
+    if (shift !== 0) scroller.scrollLeft -= shift
+  }, [range.start, zoom, fits, dayWidth])
 
   // On touch screens, a swipe that starts on a bar must drag the bar, not
   // scroll the chart. CSS touch-action is ignored inside SVG in Chrome, and
@@ -112,17 +136,6 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const isTouch = window.matchMedia("(pointer: coarse)").matches
   const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
 
-  const today = todayString()
-  const dayWidth = PIXELS_PER_DAY[zoom]
-
-  // Short projects fill the box exactly; long ones scroll (see
-  // getTimelineLayout)
-  const { range, fits } = getTimelineLayout(
-    tasks,
-    zoom,
-    today,
-    Math.floor(visibleWidth / dayWidth),
-  )
   const scale = getTimelineScale(range, zoom)
   const width = fits
     ? visibleWidth

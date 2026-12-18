@@ -1,20 +1,10 @@
-import {
-  addMonths,
-  format,
-  getDate,
-  getDay,
-  getMonth,
-  isWeekend,
-  startOfMonth,
-  startOfWeek,
-} from "date-fns"
+import { format, getDate, getDay, getMonth, isWeekend } from "date-fns"
 import type { Task } from "../types"
 import {
   addDays,
   daysBetween,
   getProjectRange,
   toDate,
-  toDateString,
   type DateRange,
 } from "./dates"
 
@@ -29,100 +19,50 @@ export const PIXELS_PER_DAY: Record<Zoom, number> = {
   month: 4,
 }
 
-// Empty space added before the first task and after the last one
+// Empty space before the first task and after the last one, when the
+// project is too long to fit and the chart scrolls
 const PADDING_DAYS: Record<Zoom, number> = { day: 3, week: 7, month: 14 }
-
-// The range snaps to these boundaries, so the chart only shifts when a task
-// crosses one (not on every small drag of the earliest task)
-const ALIGN_UNIT: Record<Zoom, "week" | "month"> = {
-  day: "week",
-  week: "month",
-  month: "month",
-}
-
-function alignStart(date: string, zoom: Zoom): string {
-  if (ALIGN_UNIT[zoom] === "week") {
-    return toDateString(startOfWeek(toDate(date), { weekStartsOn: 1 }))
-  }
-  return toDateString(startOfMonth(toDate(date)))
-}
-
-// The range end is exclusive, so round up to the next boundary
-function alignEnd(date: string, zoom: Zoom): string {
-  const aligned = alignStart(date, zoom)
-  if (aligned === date) return date
-  if (ALIGN_UNIT[zoom] === "week") return addDays(aligned, 7)
-  return toDateString(addMonths(toDate(aligned), 1))
-}
-
-// The visible part of the calendar: all tasks plus some padding, snapped to
-// whole weeks (day zoom) or months. With no tasks, shows the next month from today.
-// The project's dates plus padding on both sides, before any snapping.
-// With no tasks, the month after today.
-function getPaddedRange(tasks: Task[], zoom: Zoom, today: string): DateRange {
-  const base = getProjectRange(tasks) ?? {
-    start: today,
-    end: addDays(today, 30),
-  }
-  const padding = PADDING_DAYS[zoom]
-  return {
-    start: addDays(base.start, -padding),
-    end: addDays(base.end, padding),
-  }
-}
-
-// The range of a project that's too long for the box (it scrolls): snapped
-// to weeks or months, so the chart doesn't jump while dragging.
-export function getTimelineRange(
-  tasks: Task[],
-  zoom: Zoom,
-  today: string,
-): DateRange {
-  const padded = getPaddedRange(tasks, zoom, today)
-  return {
-    start: alignStart(padded.start, zoom),
-    end: alignEnd(padded.end, zoom),
-  }
-}
-
-function snapToStartOf(date: string, unit: "month" | "week" | "day") {
-  if (unit === "month") return toDateString(startOfMonth(toDate(date)))
-  if (unit === "week") {
-    return toDateString(startOfWeek(toDate(date), { weekStartsOn: 1 }))
-  }
-  return date
-}
 
 export type TimelineLayout = {
   range: DateRange
   fits: boolean // true: the chart is exactly as wide as the box, no scrolling
 }
 
-// Chooses the dates to draw. A project that fits in the visible width
-// (`visibleDays` whole days) fills the box exactly: its start is snapped to
-// the coarsest boundary that still keeps the whole project in view (month,
-// then week, then none), and the range runs to the right edge. A project
-// that doesn't fit uses getTimelineRange and scrolls.
+// Chooses the dates to draw, given how many days fit in the box
+// (`visibleDays`, which can be fractional, e.g. 30.4):
+// - A project that fits is centered, with equal space before and after,
+//   and the range fills the box exactly (no scrolling).
+// - A longer project gets fixed padding on both sides and scrolls.
+// With no tasks, today is centered.
 export function getTimelineLayout(
   tasks: Task[],
   zoom: Zoom,
   today: string,
   visibleDays: number,
 ): TimelineLayout {
-  const padded = getPaddedRange(tasks, zoom, today)
-  if (visibleDays > 0 && daysBetween(padded.start, padded.end) <= visibleDays) {
-    for (const unit of ["month", "week", "day"] as const) {
-      const start = snapToStartOf(padded.start, unit)
-      if (daysBetween(start, padded.end) <= visibleDays) {
-        // One extra day covers the partly visible day at the right edge
-        return {
-          range: { start, end: addDays(start, visibleDays + 1) },
-          fits: true,
-        }
-      }
-    }
+  const project = getProjectRange(tasks) ?? {
+    start: today,
+    end: addDays(today, 1),
   }
-  return { range: getTimelineRange(tasks, zoom, today), fits: false }
+  const projectDays = daysBetween(project.start, project.end)
+
+  if (visibleDays > 0 && projectDays <= visibleDays) {
+    // Days are whole, so the two sides can differ by up to one day
+    const before = Math.round((visibleDays - projectDays) / 2)
+    const start = addDays(project.start, -before)
+    // Round up so a partly visible day at the right edge is drawn too
+    const end = addDays(start, Math.ceil(visibleDays))
+    return { range: { start, end }, fits: true }
+  }
+
+  const padding = PADDING_DAYS[zoom]
+  return {
+    range: {
+      start: addDays(project.start, -padding),
+      end: addDays(project.end, padding),
+    },
+    fits: false,
+  }
 }
 
 // A labelled position on the timeline, measured in days from the range start
@@ -208,22 +148,6 @@ export function labelFits(
   const nextOffset = ticks[index + 1]?.offset ?? totalDays
   const room = (nextOffset - tick.offset) * dayWidth
   return tick.label.length * CHAR_WIDTH + LABEL_PADDING <= room
-}
-
-// Where the chart should start scrolled to, in days from the range start:
-// a little before the first task. The range itself starts earlier (it's
-// snapped to whole weeks or months), which on a phone can leave the whole
-// visible area empty.
-export function getInitialScrollDays(
-  tasks: Task[],
-  zoom: Zoom,
-  today: string,
-): number {
-  const projectRange = getProjectRange(tasks)
-  if (projectRange === null) return 0
-  const range = getTimelineRange(tasks, zoom, today)
-  const lead = PADDING_DAYS[zoom]
-  return Math.max(0, daysBetween(range.start, projectRange.start) - lead)
 }
 
 // Pixels per "line" when a mouse wheel reports lines (Firefox does)

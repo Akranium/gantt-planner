@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest"
 import type { Task } from "../types"
 import {
   applyDrag,
-  getTimelineRange,
-  getInitialScrollDays,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
@@ -17,36 +15,6 @@ const task: Task = {
   endDate: "2026-07-20",
   progress: 0,
 }
-
-describe("getTimelineRange", () => {
-  it("pads and snaps to Mondays at day zoom", () => {
-    expect(getTimelineRange([task], "day", "2026-01-01")).toEqual({
-      start: "2026-07-06",
-      end: "2026-07-27",
-    })
-  })
-
-  it("snaps to whole months at week zoom", () => {
-    expect(getTimelineRange([task], "week", "2026-01-01")).toEqual({
-      start: "2026-07-01",
-      end: "2026-08-01",
-    })
-  })
-
-  it("snaps to whole months at month zoom", () => {
-    expect(getTimelineRange([task], "month", "2026-01-01")).toEqual({
-      start: "2026-07-01",
-      end: "2026-09-01",
-    })
-  })
-
-  it("shows the month after today when there are no tasks", () => {
-    expect(getTimelineRange([], "day", "2026-07-01")).toEqual({
-      start: "2026-06-22",
-      end: "2026-08-03",
-    })
-  })
-})
 
 describe("getTimelineScale", () => {
   it("labels every day at day zoom", () => {
@@ -118,19 +86,6 @@ describe("labelFits", () => {
   })
 })
 
-describe("getInitialScrollDays", () => {
-  it("scrolls to just before the first task", () => {
-    const late = { ...task, startDate: "2026-07-24", endDate: "2026-07-27" }
-    // Week zoom: range starts Jul 1; 7 days of lead before Jul 24 is Jul 17
-    expect(getInitialScrollDays([late], "week", "2026-01-01")).toBe(16)
-  })
-
-  it("never scrolls before the start, and is 0 with no tasks", () => {
-    expect(getInitialScrollDays([task], "day", "2026-01-01")).toBe(6)
-    expect(getInitialScrollDays([], "day", "2026-01-01")).toBe(0)
-  })
-})
-
 describe("wheelToScrollLeft", () => {
   const down = { deltaX: 0, deltaY: 100, deltaMode: 0 }
   const up = { deltaX: 0, deltaY: -100, deltaMode: 0 }
@@ -162,34 +117,50 @@ describe("wheelToScrollLeft", () => {
 })
 
 describe("getTimelineLayout", () => {
-  // Padded at week zoom: Jul 8 - Jul 27 (19 days)
+  // `task` runs Jul 15 - Jul 20: 5 days
 
-  it("fills the box when the project fits, snapped to the month", () => {
-    expect(getTimelineLayout([task], "week", "2026-01-01", 81)).toEqual({
-      range: { start: "2026-07-01", end: "2026-09-21" },
+  it("centers a project that fits, filling the box", () => {
+    // 15 visible days: 10 spare, 5 before and 5 after
+    expect(getTimelineLayout([task], "day", "2026-01-01", 15)).toEqual({
+      range: { start: "2026-07-10", end: "2026-07-25" },
       fits: true,
     })
   })
 
-  it("snaps to the week when the month would push the end out of view", () => {
-    const { range, fits } = getTimelineLayout([task], "week", "2026-01-01", 22)
+  it("splits fractional space as evenly as whole days allow", () => {
+    // 15.6 visible days: 10.6 spare, 5.3 each side -> 5 days before
+    const { range } = getTimelineLayout([task], "day", "2026-01-01", 15.6)
+    expect(range.start).toBe("2026-07-10")
+    expect(range.end).toBe("2026-07-26") // the partly visible 16th day
+  })
+
+  it("fits a project exactly as long as the box, with no space", () => {
+    const { range, fits } = getTimelineLayout([task], "day", "2026-01-01", 5)
     expect(fits).toBe(true)
-    expect(range.start).toBe("2026-07-06") // Jul 1 -> Jul 27 needs 26 days
+    expect(range.start).toBe("2026-07-15")
   })
 
-  it("doesn't snap at all when only the exact range fits", () => {
-    const { range } = getTimelineLayout([task], "week", "2026-01-01", 19)
-    expect(range.start).toBe("2026-07-08")
-  })
-
-  it("scrolls with the normal range when the project doesn't fit", () => {
-    expect(getTimelineLayout([task], "week", "2026-01-01", 10)).toEqual({
-      range: getTimelineRange([task], "week", "2026-01-01"),
+  it("pads by a fixed amount per zoom and scrolls when it doesn't fit", () => {
+    expect(getTimelineLayout([task], "day", "2026-01-01", 4)).toEqual({
+      range: { start: "2026-07-12", end: "2026-07-23" }, // 3 days
       fits: false,
+    })
+    expect(getTimelineLayout([task], "week", "2026-01-01", 4).range).toEqual({
+      start: "2026-07-08", // 7 days
+      end: "2026-07-27",
+    })
+    expect(getTimelineLayout([task], "month", "2026-01-01", 4).range).toEqual({
+      start: "2026-07-01", // 14 days
+      end: "2026-08-03",
     })
   })
 
-  it("uses the normal range before the box has been measured", () => {
+  it("uses the padded range before the box has been measured", () => {
     expect(getTimelineLayout([task], "day", "2026-01-01", 0).fits).toBe(false)
+  })
+
+  it("centers today when there are no tasks", () => {
+    const { range } = getTimelineLayout([], "day", "2026-07-15", 11)
+    expect(range.start).toBe("2026-07-10") // today is a 1-day "project"
   })
 })
