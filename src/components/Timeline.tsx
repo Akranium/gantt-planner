@@ -11,6 +11,7 @@ import { isDependencyBroken } from "../utils/dependencies"
 import {
   PIXELS_PER_DAY,
   applyDrag,
+  applyProgressDrag,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
@@ -25,6 +26,9 @@ const BAR_HEIGHT = 18
 // Grab area at each end of a bar for resizing: wider for fingers than for a
 // mouse, but never more than a third of the bar, so short bars can still move
 const HANDLE_WIDTH = { mouse: 8, touch: 20 }
+// Grab area of the progress grip, the small triangle under each bar
+const GRIP_WIDTH = { mouse: 14, touch: 28 }
+const GRIP_SIZE = 6 // the triangle's height in pixels
 const ARROW_GAP = 8 // how far arrows stick out from a bar before turning
 
 type TimelineProps = {
@@ -34,12 +38,13 @@ type TimelineProps = {
   onEdit: (id: string) => void
 }
 
-// The drag in progress: which bar, which part of it, and how far it moved
+// The drag in progress: which bar, which part of it, and how far the
+// pointer moved in pixels. "progress" drags the progress grip.
 type DragState = {
   taskId: string
-  mode: DragMode
+  mode: DragMode | "progress"
   startX: number
-  deltaDays: number
+  deltaX: number
 }
 
 function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
@@ -117,6 +122,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
 
   const isTouch = window.matchMedia("(pointer: coarse)").matches
   const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
+  const gripWidth = isTouch ? GRIP_WIDTH.touch : GRIP_WIDTH.mouse
 
   const scale = getTimelineScale(range, zoom)
   const width = fits
@@ -133,11 +139,20 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   // Converts a date to an x position in pixels
   const xOf = (date: string) => daysBetween(range.start, date) * dayWidth
 
+  // The task as it would be if the drag ended now. Dates move in whole
+  // days; progress moves with the pointer as a share of the bar's width.
+  function dragged(task: Task, drag: DragState): Task {
+    if (drag.mode === "progress") {
+      const barWidth = daysBetween(task.startDate, task.endDate) * dayWidth
+      const progress = applyProgressDrag(task.progress, drag.deltaX, barWidth)
+      return { ...task, progress }
+    }
+    return applyDrag(task, drag.mode, Math.round(drag.deltaX / dayWidth))
+  }
+
   // Tasks as currently shown: the dragged one at its preview position
   const shownTasks = tasks.map((task) =>
-    drag?.taskId === task.id
-      ? applyDrag(task, drag.mode, drag.deltaDays)
-      : task,
+    drag?.taskId === task.id ? dragged(task, drag) : task,
   )
   const rowCenter = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2
 
@@ -159,27 +174,32 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     )
   }
 
-  function startDrag(e: PointerEvent, task: Task, mode: DragMode) {
+  function startDrag(e: PointerEvent, task: Task, mode: DragState["mode"]) {
     if (e.button !== 0) return // left mouse button, touch or pen only
     e.stopPropagation() // a handle sits on top of the bar: don't start twice
     e.preventDefault() // no text selection or native browser drag
     // Send all further pointer events to the svg, even outside it
     svgRef.current?.setPointerCapture(e.pointerId)
-    setDrag({ taskId: task.id, mode, startX: e.clientX, deltaDays: 0 })
+    setDrag({ taskId: task.id, mode, startX: e.clientX, deltaX: 0 })
   }
 
   function handlePointerMove(e: PointerEvent) {
     if (!drag) return
-    const deltaDays = Math.round((e.clientX - drag.startX) / dayWidth)
-    if (deltaDays !== drag.deltaDays) setDrag({ ...drag, deltaDays })
+    const deltaX = e.clientX - drag.startX
+    if (deltaX !== drag.deltaX) setDrag({ ...drag, deltaX })
   }
 
   function handlePointerUp() {
     if (!drag) return
     const task = tasks.find((t) => t.id === drag.taskId)
     if (task) {
-      if (drag.deltaDays !== 0) {
-        onTaskChange(applyDrag(task, drag.mode, drag.deltaDays))
+      const result = dragged(task, drag)
+      const changed =
+        drag.mode === "progress"
+          ? result.progress !== task.progress
+          : Math.round(drag.deltaX / dayWidth) !== 0
+      if (changed) {
+        onTaskChange(result)
       } else if (drag.mode === "move") {
         onEdit(task.id) // a click without dragging opens the edit form
       }
@@ -403,6 +423,10 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
               const barWidth = xOf(task.endDate) - x
               const y = row * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2
               const handleWidth = Math.min(handleBase, barWidth / 3)
+              const progressX = x + (barWidth * task.progress) / 100
+              const barBottom = y + BAR_HEIGHT
+              const draggingProgress =
+                drag?.taskId === task.id && drag.mode === "progress"
               return (
                 <g
                   key={task.id}
@@ -446,6 +470,40 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                     height={BAR_HEIGHT}
                     onPointerDown={(e) => startDrag(e, original, "resize-end")}
                   />
+                  {/* Progress grip: a small triangle under the bar at the
+                      edge of the finished part. Its grab area also covers
+                      the lower part of the bar, and it comes last so it
+                      wins over the resize handles there. */}
+                  <g
+                    className="timeline-progress-grip"
+                    onPointerDown={(e) => startDrag(e, original, "progress")}
+                  >
+                    <rect
+                      className="timeline-grip-area"
+                      x={progressX - gripWidth / 2}
+                      y={y + (isTouch ? BAR_HEIGHT / 2 : BAR_HEIGHT - 4)}
+                      width={gripWidth}
+                      height={
+                        (row + 1) * ROW_HEIGHT -
+                        (y + (isTouch ? BAR_HEIGHT / 2 : BAR_HEIGHT - 4))
+                      }
+                    />
+                    <path
+                      className="timeline-grip"
+                      d={`M ${progressX} ${barBottom} l ${GRIP_SIZE} ${GRIP_SIZE} h ${-2 * GRIP_SIZE} z`}
+                    />
+                  </g>
+                  {/* While dragging the grip, show the percentage */}
+                  {draggingProgress && (
+                    <text
+                      className="timeline-progress-label"
+                      x={x + barWidth + 6}
+                      y={y + BAR_HEIGHT / 2}
+                      dominantBaseline="central"
+                    >
+                      {task.progress}%
+                    </text>
+                  )}
                 </g>
               )
             })}

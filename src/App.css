@@ -263,6 +263,39 @@ svg.timeline-header {
   cursor: grabbing;
 }
 
+/* Progress grip under each bar: faint until the bar is hovered */
+.timeline-progress-grip {
+  cursor: col-resize;
+}
+
+.timeline-grip-area {
+  fill: transparent;
+}
+
+.timeline-grip {
+  fill: var(--accent);
+  opacity: 0.45;
+}
+
+.timeline-bar-group:hover .timeline-grip,
+.timeline-progress-grip:hover .timeline-grip {
+  opacity: 1;
+}
+
+.timeline-progress-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--text);
+  pointer-events: none;
+}
+
+/* Touch screens have no hover, so the grip is always fully shown */
+@media (pointer: coarse) {
+  .timeline-grip {
+    opacity: 1;
+  }
+}
+
 /* Dependency arrows */
 .timeline-arrow {
   fill: none;

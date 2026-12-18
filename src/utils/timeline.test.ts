@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Task } from "../types"
 import {
   applyDrag,
+  applyProgressDrag,
   getTimelineLayout,
   getTimelineScale,
   labelFits,
@@ -82,6 +83,28 @@ describe("labelFits", () => {
     const range = { start: "2026-11-23", end: "2026-12-28" }
     const { major } = getTimelineScale(range, "day")
     expect(labelFits(major, 0, 35, 32)).toBe(true) // 8 days of November
+  })
+})
+
+describe("applyProgressDrag", () => {
+  // A 200px bar: 2px is 1%
+  it("adds the dragged distance as a share of the bar", () => {
+    expect(applyProgressDrag(20, 60, 200)).toBe(50)
+    expect(applyProgressDrag(50, -40, 200)).toBe(30)
+  })
+
+  it("rounds to steps of 5%", () => {
+    expect(applyProgressDrag(0, 13, 200)).toBe(5) // 6.5%
+    expect(applyProgressDrag(0, 16, 200)).toBe(10) // 8%
+  })
+
+  it("stays between 0 and 100", () => {
+    expect(applyProgressDrag(90, 500, 200)).toBe(100)
+    expect(applyProgressDrag(10, -500, 200)).toBe(0)
+  })
+
+  it("leaves progress alone on a bar with no width", () => {
+    expect(applyProgressDrag(40, 30, 0)).toBe(40)
   })
 })
 

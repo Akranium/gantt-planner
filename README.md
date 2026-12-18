@@ -8,6 +8,7 @@ Plan a project as a Gantt chart in your browser. Live at
 - Add, edit and delete tasks with start/end dates and progress
 - Gantt timeline with day, week and month zoom, weekends and a today line
 - Drag bars to move tasks, drag their ends to resize, click to edit
+- Drag the small triangle under a bar to set its progress (in steps of 5%)
 - Task dependencies shown as arrows (red when a task starts too early)
 - Saved automatically in your browser (localStorage)
 - Export and import projects as JSON files

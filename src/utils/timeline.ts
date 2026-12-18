@@ -130,6 +130,23 @@ export function applyDrag(task: Task, mode: DragMode, deltaDays: number): Task {
   return { ...task, endDate: endDate > earliestEnd ? endDate : earliestEnd }
 }
 
+// Progress is set in steps of this many percent when dragged
+export const PROGRESS_STEP = 5
+
+// The progress after dragging the progress grip by `deltaPx` pixels on a bar
+// `barWidth` pixels wide: the whole bar is 100%. Rounded to PROGRESS_STEP
+// and kept between 0 and 100.
+export function applyProgressDrag(
+  progress: number,
+  deltaPx: number,
+  barWidth: number,
+): number {
+  if (barWidth <= 0) return progress
+  const raw = progress + (deltaPx / barWidth) * 100
+  const stepped = Math.round(raw / PROGRESS_STEP) * PROGRESS_STEP
+  return Math.min(100, Math.max(0, stepped))
+}
+
 // Rough width of a header label in pixels (12px text, plus 4px padding on
 // each side). Exact text measuring isn't needed to avoid overlaps.
 const CHAR_WIDTH = 7.5
