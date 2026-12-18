@@ -4,6 +4,7 @@ import {
   applyDrag,
   getTimelineRange,
   getInitialScrollDays,
+  getTimelineLayout,
   getTimelineScale,
   labelFits,
   wheelToScrollLeft,
@@ -37,13 +38,6 @@ describe("getTimelineRange", () => {
       start: "2026-07-01",
       end: "2026-09-01",
     })
-  })
-
-  it("extends a short project to fill the visible width", () => {
-    // Normally Jul 6 - Jul 27 (21 days); 40 days are needed to fill the box
-    const range = getTimelineRange([task], "day", "2026-01-01", 40)
-    expect(range.start).toBe("2026-07-06")
-    expect(range.end).toBe("2026-08-17") // 42 days: rounded up to a Monday
   })
 
   it("shows the month after today when there are no tasks", () => {
@@ -164,5 +158,38 @@ describe("wheelToScrollLeft", () => {
   it("converts line-based wheels to pixels", () => {
     const lines = { deltaX: 0, deltaY: 3, deltaMode: 1 }
     expect(wheelToScrollLeft(lines, 0, 1000)).toBe(48)
+  })
+})
+
+describe("getTimelineLayout", () => {
+  // Padded at week zoom: Jul 8 - Jul 27 (19 days)
+
+  it("fills the box when the project fits, snapped to the month", () => {
+    expect(getTimelineLayout([task], "week", "2026-01-01", 81)).toEqual({
+      range: { start: "2026-07-01", end: "2026-09-21" },
+      fits: true,
+    })
+  })
+
+  it("snaps to the week when the month would push the end out of view", () => {
+    const { range, fits } = getTimelineLayout([task], "week", "2026-01-01", 22)
+    expect(fits).toBe(true)
+    expect(range.start).toBe("2026-07-06") // Jul 1 -> Jul 27 needs 26 days
+  })
+
+  it("doesn't snap at all when only the exact range fits", () => {
+    const { range } = getTimelineLayout([task], "week", "2026-01-01", 19)
+    expect(range.start).toBe("2026-07-08")
+  })
+
+  it("scrolls with the normal range when the project doesn't fit", () => {
+    expect(getTimelineLayout([task], "week", "2026-01-01", 10)).toEqual({
+      range: getTimelineRange([task], "week", "2026-01-01"),
+      fits: false,
+    })
+  })
+
+  it("uses the normal range before the box has been measured", () => {
+    expect(getTimelineLayout([task], "day", "2026-01-01", 0).fits).toBe(false)
   })
 })

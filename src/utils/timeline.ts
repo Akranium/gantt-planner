@@ -57,23 +57,72 @@ function alignEnd(date: string, zoom: Zoom): string {
 
 // The visible part of the calendar: all tasks plus some padding, snapped to
 // whole weeks (day zoom) or months. With no tasks, shows the next month from today.
-export function getTimelineRange(
-  tasks: Task[],
-  zoom: Zoom,
-  today: string,
-  minDays = 0, // at least this many days, so a short project fills the box
-): DateRange {
+// The project's dates plus padding on both sides, before any snapping.
+// With no tasks, the month after today.
+function getPaddedRange(tasks: Task[], zoom: Zoom, today: string): DateRange {
   const base = getProjectRange(tasks) ?? {
     start: today,
     end: addDays(today, 30),
   }
   const padding = PADDING_DAYS[zoom]
-  const start = alignStart(addDays(base.start, -padding), zoom)
-  let end = alignEnd(addDays(base.end, padding), zoom)
-  if (daysBetween(start, end) < minDays) {
-    end = alignEnd(addDays(start, minDays), zoom)
+  return {
+    start: addDays(base.start, -padding),
+    end: addDays(base.end, padding),
   }
-  return { start, end }
+}
+
+// The range of a project that's too long for the box (it scrolls): snapped
+// to weeks or months, so the chart doesn't jump while dragging.
+export function getTimelineRange(
+  tasks: Task[],
+  zoom: Zoom,
+  today: string,
+): DateRange {
+  const padded = getPaddedRange(tasks, zoom, today)
+  return {
+    start: alignStart(padded.start, zoom),
+    end: alignEnd(padded.end, zoom),
+  }
+}
+
+function snapToStartOf(date: string, unit: "month" | "week" | "day") {
+  if (unit === "month") return toDateString(startOfMonth(toDate(date)))
+  if (unit === "week") {
+    return toDateString(startOfWeek(toDate(date), { weekStartsOn: 1 }))
+  }
+  return date
+}
+
+export type TimelineLayout = {
+  range: DateRange
+  fits: boolean // true: the chart is exactly as wide as the box, no scrolling
+}
+
+// Chooses the dates to draw. A project that fits in the visible width
+// (`visibleDays` whole days) fills the box exactly: its start is snapped to
+// the coarsest boundary that still keeps the whole project in view (month,
+// then week, then none), and the range runs to the right edge. A project
+// that doesn't fit uses getTimelineRange and scrolls.
+export function getTimelineLayout(
+  tasks: Task[],
+  zoom: Zoom,
+  today: string,
+  visibleDays: number,
+): TimelineLayout {
+  const padded = getPaddedRange(tasks, zoom, today)
+  if (visibleDays > 0 && daysBetween(padded.start, padded.end) <= visibleDays) {
+    for (const unit of ["month", "week", "day"] as const) {
+      const start = snapToStartOf(padded.start, unit)
+      if (daysBetween(start, padded.end) <= visibleDays) {
+        // One extra day covers the partly visible day at the right edge
+        return {
+          range: { start, end: addDays(start, visibleDays + 1) },
+          fits: true,
+        }
+      }
+    }
+  }
+  return { range: getTimelineRange(tasks, zoom, today), fits: false }
 }
 
 // A labelled position on the timeline, measured in days from the range start
