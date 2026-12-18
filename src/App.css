@@ -76,6 +76,7 @@ input.project-name:focus {
   stroke-linejoin: round;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 150ms ease;
 }
 
 .project-name-field:hover .pencil,
@@ -164,6 +165,30 @@ input.project-name:focus {
   }
 }
 
+/* Rows fade in when added, and fade out before they are deleted */
+.task-table tbody tr {
+  animation: row-in 200ms ease-out;
+  transition: background-color 150ms ease;
+}
+
+.task-table tbody tr.is-leaving {
+  animation: row-out 180ms ease-in forwards; /* ROW_OUT_MS in TaskList */
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes row-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
 .date-cell {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -190,6 +215,7 @@ input.project-name:focus {
   height: 100%;
   border-radius: 3px;
   background: var(--bar-progress);
+  transition: width 300ms ease;
 }
 
 .progress-track.is-done {
@@ -499,6 +525,24 @@ svg.timeline-header {
   fill: var(--done-text);
 }
 
+/* New bars grow from their start, once, when they first appear */
+.timeline-bar-group {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bar-in 260ms ease-out;
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+.timeline-bar {
+  transition: filter 150ms ease;
+}
+
 /* A soft shadow under the hovered bar (mouse only) */
 @media (hover: hover) {
   .timeline-bar-group:hover .timeline-bar {
@@ -540,6 +584,7 @@ svg.timeline-header {
 .timeline-grip {
   fill: var(--bar-progress);
   opacity: 0.45;
+  transition: opacity 120ms ease;
 }
 
 /* Only on devices with a real hover (a mouse): phones apply :hover after a
@@ -607,6 +652,28 @@ svg.timeline-header {
 .modal::backdrop {
   background: rgb(15 18 25 / 0.45);
   backdrop-filter: blur(2px);
+}
+
+/* The pop-up fades in and rises slightly; the page behind it dims */
+.modal[open] {
+  animation: modal-in 200ms ease-out;
+}
+
+.modal[open]::backdrop {
+  animation: backdrop-in 200ms ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .modal .task-form {

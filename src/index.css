@@ -111,6 +111,26 @@ button:hover {
   background: var(--surface);
 }
 
+/* Smooth hover and a small press-in on every button */
+button {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 100ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+input:not([type="checkbox"]) {
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
 /* Main actions: Add task, and Add / Save in the form */
 button[type="submit"],
 button.primary {
@@ -167,5 +187,17 @@ input:not([type="checkbox"]) {
 
   input[type="date"]::-webkit-date-and-time-value {
     text-align: left;
+  }
+}
+
+/* People who ask their system for less motion get (almost) none. The tiny
+   duration instead of "none" keeps animationend/transitionend events. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

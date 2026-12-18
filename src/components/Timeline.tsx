@@ -8,6 +8,7 @@ import {
 import type { Task } from "../types"
 import { daysBetween, todayString } from "../utils/dates"
 import { isDependencyBroken } from "../utils/dependencies"
+import { prefersReducedMotion } from "../utils/motion"
 import {
   PIXELS_PER_DAY,
   applyDrag,
@@ -81,6 +82,21 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = 0
   }, [zoom, hasTasks])
+
+  // A quick fade when the zoom changes, so the jump to a new scale reads
+  // as one change instead of a flicker. Not on the first render.
+  const firstZoom = useRef(true)
+  useEffect(() => {
+    if (firstZoom.current) {
+      firstZoom.current = false
+      return
+    }
+    if (prefersReducedMotion()) return
+    scrollRef.current?.animate([{ opacity: 0.35 }, { opacity: 1 }], {
+      duration: 200,
+      easing: "ease-out",
+    })
+  }, [zoom])
 
   // When the range's start date moves (e.g. after dragging the earliest
   // task), every bar shifts on screen. In a scrolling chart, scroll by the

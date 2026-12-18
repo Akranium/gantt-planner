@@ -1,5 +1,10 @@
+import { useState } from "react"
 import type { Task } from "../types"
 import { formatDisplayDate } from "../utils/dates"
+import { prefersReducedMotion } from "../utils/motion"
+
+// Must match the row-out animation in App.css
+const ROW_OUT_MS = 180
 
 type TaskListProps = {
   tasks: Task[]
@@ -9,6 +14,21 @@ type TaskListProps = {
 }
 
 function TaskList({ tasks, onEdit, onCopy, onDelete }: TaskListProps) {
+  // Rows fading out: they are deleted when the fade has finished
+  const [leaving, setLeaving] = useState<string[]>([])
+
+  function handleDelete(id: string) {
+    if (prefersReducedMotion()) {
+      onDelete(id)
+      return
+    }
+    setLeaving((ids) => [...ids, id])
+    setTimeout(() => {
+      onDelete(id)
+      setLeaving((ids) => ids.filter((other) => other !== id))
+    }, ROW_OUT_MS)
+  }
+
   if (tasks.length === 0) {
     return (
       <p className="empty-message">
@@ -36,7 +56,10 @@ function TaskList({ tasks, onEdit, onCopy, onDelete }: TaskListProps) {
 
         <tbody>
           {tasks.map((task) => (
-            <tr key={task.id}>
+            <tr
+              key={task.id}
+              className={leaving.includes(task.id) ? "is-leaving" : undefined}
+            >
               {/* data-label: on phones each row becomes a card, and CSS shows
                 these as the labels the hidden header row would give */}
               <td data-label="Name">{task.name}</td>
@@ -76,7 +99,8 @@ function TaskList({ tasks, onEdit, onCopy, onDelete }: TaskListProps) {
                 </button>
                 <button
                   className="ghost danger"
-                  onClick={() => onDelete(task.id)}
+                  onClick={() => handleDelete(task.id)}
+                  disabled={leaving.includes(task.id)}
                 >
                   Delete
                 </button>
