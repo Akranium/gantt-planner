@@ -157,7 +157,10 @@ input.project-name:focus {
 
 .timeline-scroll {
   overflow: auto;
-  height: 60vh; /* fixed, so adding tasks never moves the page */
+  /* Fixed height, so adding tasks never moves the page: the date header
+     (44px) plus 8 rows of 32px. Must match HEADER_HEIGHT and ROW_HEIGHT
+     in Timeline.tsx. Change the 8 to show more or fewer rows. */
+  height: calc(44px + 8 * 32px);
 }
 
 .timeline-grid {
