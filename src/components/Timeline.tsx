@@ -7,6 +7,7 @@ import {
   applyDrag,
   getTimelineRange,
   getTimelineScale,
+  labelFits,
   type DragMode,
   type Zoom,
 } from "../utils/timeline"
@@ -45,7 +46,8 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const scale = getTimelineScale(range, zoom)
   const dayWidth = PIXELS_PER_DAY[zoom]
 
-  const width = daysBetween(range.start, range.end) * dayWidth
+  const totalDays = daysBetween(range.start, range.end)
+  const width = totalDays * dayWidth
   const height = HEADER_HEIGHT + tasks.length * ROW_HEIGHT
   const todayOffset = daysBetween(range.start, today)
   const showToday = todayOffset >= 0 && todayOffset * dayWidth < width
@@ -162,7 +164,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
           ))}
 
           {/* Header: bottom row (days / weeks / months) with grid lines */}
-          {scale.minor.map((tick) => (
+          {scale.minor.map((tick, index) => (
             <g key={tick.offset}>
               <line
                 className="timeline-grid-line"
@@ -171,18 +173,20 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                 y1={HEADER_HEIGHT / 2}
                 y2={height}
               />
-              <text
-                className="timeline-tick"
-                x={tick.offset * dayWidth + 4}
-                y={HEADER_HEIGHT - 8}
-              >
-                {tick.label}
-              </text>
+              {labelFits(scale.minor, index, totalDays, dayWidth) && (
+                <text
+                  className="timeline-tick"
+                  x={tick.offset * dayWidth + 4}
+                  y={HEADER_HEIGHT - 8}
+                >
+                  {tick.label}
+                </text>
+              )}
             </g>
           ))}
 
           {/* Header: top row (months, or years at month zoom) */}
-          {scale.major.map((tick) => (
+          {scale.major.map((tick, index) => (
             <g key={tick.offset}>
               {/* Two segments, skipping the bottom header row's labels */}
               <line
@@ -199,13 +203,15 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                 y1={HEADER_HEIGHT}
                 y2={height}
               />
-              <text
-                className="timeline-major-tick"
-                x={tick.offset * dayWidth + 4}
-                y={HEADER_HEIGHT / 2 - 7}
-              >
-                {tick.label}
-              </text>
+              {labelFits(scale.major, index, totalDays, dayWidth) && (
+                <text
+                  className="timeline-major-tick"
+                  x={tick.offset * dayWidth + 4}
+                  y={HEADER_HEIGHT / 2 - 7}
+                >
+                  {tick.label}
+                </text>
+              )}
             </g>
           ))}
 

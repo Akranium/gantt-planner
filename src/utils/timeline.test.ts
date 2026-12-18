@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { Task } from "../types"
-import { applyDrag, getTimelineRange, getTimelineScale } from "./timeline"
+import {
+  applyDrag,
+  getTimelineRange,
+  getTimelineScale,
+  labelFits,
+} from "./timeline"
 
 const task: Task = {
   id: "t",
@@ -87,5 +92,25 @@ describe("applyDrag", () => {
   it("doesn't change the original task", () => {
     applyDrag(task, "move", 5)
     expect(task.startDate).toBe("2026-07-15")
+  })
+})
+
+describe("labelFits", () => {
+  it("hides a month label squeezed in before the next month", () => {
+    // Chart starts Nov 30: "November 2026" has one day, then "December 2026"
+    const range = { start: "2026-11-30", end: "2026-12-28" }
+    const { major } = getTimelineScale(range, "day")
+    expect(major.map((t) => t.label)).toEqual([
+      "November 2026",
+      "December 2026",
+    ])
+    expect(labelFits(major, 0, 28, 32)).toBe(false)
+    expect(labelFits(major, 1, 28, 32)).toBe(true)
+  })
+
+  it("keeps labels that have enough room", () => {
+    const range = { start: "2026-11-23", end: "2026-12-28" }
+    const { major } = getTimelineScale(range, "day")
+    expect(labelFits(major, 0, 35, 32)).toBe(true) // 8 days of November
   })
 })

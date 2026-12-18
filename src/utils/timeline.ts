@@ -137,3 +137,23 @@ export function applyDrag(task: Task, mode: DragMode, deltaDays: number): Task {
   const endDate = addDays(task.endDate, deltaDays)
   return { ...task, endDate: endDate > earliestEnd ? endDate : earliestEnd }
 }
+
+// Rough width of a header label in pixels (12px text, plus 4px padding on
+// each side). Exact text measuring isn't needed to avoid overlaps.
+const CHAR_WIDTH = 7.5
+const LABEL_PADDING = 8
+
+// Does the label at ticks[index] fit before the next tick (or the chart end)?
+// When the chart starts a day before a new month, the first month's label
+// has no room and would overlap the next one, so it gets hidden.
+export function labelFits(
+  ticks: Tick[],
+  index: number,
+  totalDays: number,
+  dayWidth: number,
+): boolean {
+  const tick = ticks[index]
+  const nextOffset = ticks[index + 1]?.offset ?? totalDays
+  const room = (nextOffset - tick.offset) * dayWidth
+  return tick.label.length * CHAR_WIDTH + LABEL_PADDING <= room
+}
