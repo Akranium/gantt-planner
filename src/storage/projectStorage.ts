@@ -3,7 +3,11 @@ import { hasCycle } from "../utils/dependencies"
 import { validateTask } from "../utils/validateTask"
 
 export const CURRENT_VERSION = 1
-const STORAGE_KEY = "mapplan:project"
+// All projects, as one JSON array
+const PROJECTS_KEY = "mapplan:projects"
+// Before the homepage, the app saved a single project under this key. It is
+// read once, moved into the list, and then removed.
+const OLD_PROJECT_KEY = "mapplan:project"
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -69,20 +73,54 @@ export function parseProject(value: unknown): Project | null {
   return { id, name, version: CURRENT_VERSION, tasks: parsedTasks }
 }
 
-export function loadProject(): Project | null {
+// Checks a stored list of projects. Projects that fail to parse are left
+// out (one damaged project shouldn't lose the others), and so is any project
+// whose id is already taken.
+export function parseProjectList(value: unknown): Project[] {
+  if (!Array.isArray(value)) return []
+  const projects: Project[] = []
+  const ids = new Set<string>()
+  for (const item of value) {
+    const project = parseProject(item)
+    if (project && !ids.has(project.id)) {
+      projects.push(project)
+      ids.add(project.id)
+    }
+  }
+  return projects
+}
+
+// The part of localStorage these functions use. Tests pass a fake.
+type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
+
+// Returns the saved projects, or null if nothing has been saved yet (the
+// app then starts with the sample project).
+export function loadProjects(
+  storage: KeyValueStorage = localStorage,
+): Project[] | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return null
-    return parseProject(JSON.parse(raw))
+    const raw = storage.getItem(PROJECTS_KEY)
+    if (raw !== null) return parseProjectList(JSON.parse(raw))
+
+    // Nothing in the new format: move over a project saved the old way
+    const old = storage.getItem(OLD_PROJECT_KEY)
+    if (old === null) return null
+    const project = parseProject(JSON.parse(old))
+    return project ? [project] : null
   } catch {
     // Broken JSON or storage blocked by the browser
     return null
   }
 }
 
-export function saveProject(project: Project): void {
+export function saveProjects(
+  projects: Project[],
+  storage: KeyValueStorage = localStorage,
+): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(project))
+    storage.setItem(PROJECTS_KEY, JSON.stringify(projects))
+    // Saved in the new format, so the old single project isn't needed
+    storage.removeItem(OLD_PROJECT_KEY)
   } catch {
     // Storage full or blocked: keep working in memory
   }

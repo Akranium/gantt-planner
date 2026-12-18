@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { sampleProject } from "../data/sampleProject"
-import { parseProject } from "./projectStorage"
+import {
+  loadProjects,
+  parseProject,
+  parseProjectList,
+  saveProjects,
+} from "./projectStorage"
 
 describe("parseProject", () => {
   it("accepts a project that went through JSON", () => {
@@ -52,5 +57,60 @@ describe("parseProject", () => {
   it("drops unknown extra fields", () => {
     const withExtra = { ...sampleProject, extra: true }
     expect(parseProject(withExtra)).toEqual(sampleProject)
+  })
+})
+
+describe("parseProjectList", () => {
+  it("keeps valid projects and leaves out damaged ones", () => {
+    const other = { ...sampleProject, id: "other" }
+    expect(parseProjectList([sampleProject, { broken: true }, other])).toEqual([
+      sampleProject,
+      other,
+    ])
+  })
+
+  it("leaves out a second project with the same id", () => {
+    const sameId = { ...sampleProject, name: "Copy" }
+    expect(parseProjectList([sampleProject, sameId])).toEqual([sampleProject])
+  })
+
+  it("returns an empty list for anything that isn't a list", () => {
+    expect(parseProjectList({ projects: [] })).toEqual([])
+  })
+})
+
+// A stand-in for localStorage
+function fakeStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial))
+  return {
+    data,
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
+  }
+}
+
+describe("loadProjects and saveProjects", () => {
+  it("returns null when nothing has been saved", () => {
+    expect(loadProjects(fakeStorage())).toBeNull()
+  })
+
+  it("loads what was saved", () => {
+    const storage = fakeStorage()
+    saveProjects([sampleProject], storage)
+    expect(loadProjects(storage)).toEqual([sampleProject])
+  })
+
+  it("moves a project saved the old way into the list", () => {
+    const storage = fakeStorage({
+      "mapplan:project": JSON.stringify(sampleProject),
+    })
+    expect(loadProjects(storage)).toEqual([sampleProject])
+    saveProjects([sampleProject], storage)
+    expect(storage.data.has("mapplan:project")).toBe(false)
+  })
+
+  it("returns null for broken JSON", () => {
+    expect(loadProjects(fakeStorage({ "mapplan:projects": "{" }))).toBeNull()
   })
 })

@@ -8,7 +8,7 @@ import Modal from "./components/Modal"
 import { sampleProject } from "./data/sampleProject"
 import { useEffect, useReducer, useState } from "react"
 import projectReducer from "./state/projectReducer"
-import { loadProject, saveProject } from "./storage/projectStorage"
+import { loadProjects, saveProjects } from "./storage/projectStorage"
 import type { Zoom } from "./utils/timeline"
 
 // Which pop-up form is open, if any
@@ -19,14 +19,14 @@ function App() {
   const [project, dispatch] = useReducer(
     projectReducer,
     sampleProject,
-    (fallback) => loadProject() ?? fallback,
+    (fallback) => loadProjects()?.[0] ?? fallback, // until the homepage exists
   )
   const [form, setForm] = useState<FormState>(null)
   const [zoom, setZoom] = useState<Zoom>("week")
 
   // Save after every change to the project
   useEffect(() => {
-    saveProject(project)
+    saveProjects([project])
   }, [project])
 
   // Look the task up from state, so the form always edits the current version
