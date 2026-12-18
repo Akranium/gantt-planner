@@ -145,34 +145,60 @@ input.project-name:focus {
   color: var(--danger);
 }
 
-/* Timeline: a fixed column of task names next to a scrollable chart */
+/* Timeline: one scroll area (both directions) with a fixed maximum height.
+   The date header sticks to the top and the task names to the left. */
 .timeline {
-  display: flex;
+  --labels-width: 180px;
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 1.5rem;
 }
 
-.timeline-labels {
-  flex: 0 0 180px;
-  border-right: 1px solid var(--border);
+.timeline-scroll {
+  overflow: auto;
+  max-height: 60vh;
+}
+
+.timeline-grid {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+
+.timeline-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
   background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+svg.timeline-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+
+.timeline-labels {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
 }
 
 .timeline-label {
   display: flex;
   align-items: center;
   padding: 0 0.75rem;
-  border-top: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.timeline-scroll {
-  flex: 1;
-  overflow-x: auto;
 }
 
 .timeline svg {
@@ -314,8 +340,11 @@ button.primary {
     justify-content: space-between;
   }
 
+  .timeline {
+    --labels-width: 110px;
+  }
+
   .timeline-labels {
-    flex-basis: 110px;
     font-size: 0.875rem;
   }
 

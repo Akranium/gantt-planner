@@ -49,9 +49,11 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const [drag, setDrag] = useState<DragState | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<HTMLDivElement>(null)
+  const labelsRef = useRef<HTMLDivElement>(null)
 
-  // Width of the visible chart area, kept up to date as the window resizes:
-  // it decides whether the project fits (centered) or scrolls
+  // Width of the visible chart area (the scroll area minus the task-name
+  // column), kept up to date as the window resizes: it decides whether the
+  // project fits (centered) or scrolls
   const [visibleWidth, setVisibleWidth] = useState(0)
 
   const hasTasks = tasks.length > 0
@@ -100,14 +102,21 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     return () => svg.removeEventListener("touchstart", blockScrollOnBars)
   }, [hasTasks])
 
-  // The mouse wheel scrolls the chart left/right instead of the page.
-  // Like the touch listener, it needs passive: false to stop page scrolling.
+  // The mouse wheel: when there are more tasks than fit, it scrolls them
+  // up/down (the browser does that by itself). Otherwise, and always over
+  // the date header, it scrolls the chart left/right. Like the touch
+  // listener, it needs passive: false to stop the page scrolling.
   useEffect(() => {
     const timeline = timelineRef.current
     const scroller = scrollRef.current
     if (!timeline || !scroller) return
     function handleWheel(e: WheelEvent) {
       if (!scroller || e.ctrlKey) return // Ctrl + wheel is browser zoom
+      const overHeader = (e.target as Element).closest(
+        ".timeline-header, .timeline-corner",
+      )
+      const scrollsVertically = scroller.scrollHeight > scroller.clientHeight
+      if (scrollsVertically && !overHeader) return
       const next = wheelToScrollLeft(
         e,
         scroller.scrollLeft,
@@ -125,7 +134,9 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     const scroller = scrollRef.current
     if (!scroller) return
     const observer = new ResizeObserver(() =>
-      setVisibleWidth(scroller.clientWidth),
+      setVisibleWidth(
+        scroller.clientWidth - (labelsRef.current?.offsetWidth ?? 0),
+      ),
     )
     observer.observe(scroller)
     return () => observer.disconnect()
@@ -141,7 +152,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     ? visibleWidth
     : daysBetween(range.start, range.end) * dayWidth
   const totalDays = width / dayWidth // days that are actually visible
-  const height = HEADER_HEIGHT + tasks.length * ROW_HEIGHT
+  const height = tasks.length * ROW_HEIGHT // of the task rows, below the header
   const todayOffset = daysBetween(range.start, today)
   const showToday = todayOffset >= 0 && todayOffset * dayWidth < width
 
@@ -154,8 +165,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
       ? applyDrag(task, drag.mode, drag.deltaDays)
       : task,
   )
-  const rowCenter = (row: number) =>
-    HEADER_HEIGHT + row * ROW_HEIGHT + ROW_HEIGHT / 2
+  const rowCenter = (row: number) => row * ROW_HEIGHT + ROW_HEIGHT / 2
 
   // An arrow from the end of `from` (in row fromRow) to the start of `to`
   function arrowPath(from: Task, fromRow: number, to: Task, toRow: number) {
@@ -203,222 +213,256 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     setDrag(null)
   }
 
+  // One scroll area for both directions, laid out as a 2x2 grid:
+  //   corner       | date header (sticks to the top)
+  //   task names   | task rows
+  //   (stick left) |
+  // position: sticky only works inside the element that scrolls, which is
+  // why the header and the rows are separate SVGs in the same scroll area.
   return (
     <div className="timeline" ref={timelineRef}>
-      <div className="timeline-labels">
-        <div style={{ height: HEADER_HEIGHT }} />
-        {tasks.map((task) => (
-          <div
-            key={task.id}
-            className="timeline-label"
-            style={{ height: ROW_HEIGHT }}
-            title={task.name}
-          >
-            {task.name}
-          </div>
-        ))}
-      </div>
-
       <div className="timeline-scroll" ref={scrollRef}>
-        <svg
-          ref={svgRef}
-          className={drag ? "is-dragging" : undefined}
-          width={width}
-          height={height}
-          role="img"
-          aria-label="Gantt chart"
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => setDrag(null)}
+        <div
+          className="timeline-grid"
+          style={{ gridTemplateColumns: `var(--labels-width) ${width}px` }}
         >
-          {/* Weekend shading, hidden when zoomed out too far to see it */}
-          {zoom !== "month" &&
-            scale.weekends.map((offset) => (
-              <rect
-                key={offset}
-                className="timeline-weekend"
-                x={offset * dayWidth}
-                y={HEADER_HEIGHT}
-                width={dayWidth}
-                height={height - HEADER_HEIGHT}
+          <div className="timeline-corner" style={{ height: HEADER_HEIGHT }} />
+
+          <svg
+            className="timeline-header"
+            width={width}
+            height={HEADER_HEIGHT}
+            aria-hidden="true"
+          >
+            {/* Bottom row (days / weeks / months) */}
+            {scale.minor.map((tick, index) => (
+              <g key={tick.offset}>
+                <line
+                  className="timeline-grid-line"
+                  x1={tick.offset * dayWidth}
+                  x2={tick.offset * dayWidth}
+                  y1={HEADER_HEIGHT / 2}
+                  y2={HEADER_HEIGHT}
+                />
+                {labelFits(scale.minor, index, totalDays, dayWidth) && (
+                  <text
+                    className="timeline-tick"
+                    x={tick.offset * dayWidth + 4}
+                    y={HEADER_HEIGHT - 8}
+                  >
+                    {tick.label}
+                  </text>
+                )}
+              </g>
+            ))}
+
+            {/* Top row (months, or years at month zoom) */}
+            {scale.major.map((tick, index) => (
+              <g key={tick.offset}>
+                <line
+                  className="timeline-major-line"
+                  x1={tick.offset * dayWidth}
+                  x2={tick.offset * dayWidth}
+                  y1={0}
+                  y2={HEADER_HEIGHT / 2}
+                />
+                {labelFits(scale.major, index, totalDays, dayWidth) && (
+                  <text
+                    className="timeline-major-tick"
+                    x={tick.offset * dayWidth + 4}
+                    y={HEADER_HEIGHT / 2 - 7}
+                  >
+                    {tick.label}
+                  </text>
+                )}
+              </g>
+            ))}
+
+            <line
+              className="timeline-header-line"
+              x1={0}
+              x2={width}
+              y1={HEADER_HEIGHT - 0.5}
+              y2={HEADER_HEIGHT - 0.5}
+            />
+          </svg>
+
+          <div className="timeline-labels" ref={labelsRef}>
+            {tasks.map((task) => (
+              <div
+                key={task.id}
+                className="timeline-label"
+                style={{ height: ROW_HEIGHT }}
+                title={task.name}
+              >
+                {task.name}
+              </div>
+            ))}
+          </div>
+
+          <svg
+            ref={svgRef}
+            className={drag ? "is-dragging" : undefined}
+            width={width}
+            height={height}
+            role="img"
+            aria-label="Gantt chart"
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => setDrag(null)}
+          >
+            {/* Weekend shading, hidden when zoomed out too far to see it */}
+            {zoom !== "month" &&
+              scale.weekends.map((offset) => (
+                <rect
+                  key={offset}
+                  className="timeline-weekend"
+                  x={offset * dayWidth}
+                  y={0}
+                  width={dayWidth}
+                  height={height}
+                />
+              ))}
+
+            {/* Row separators */}
+            {tasks.map((task, row) => (
+              <line
+                key={task.id}
+                className="timeline-row-line"
+                x1={0}
+                x2={width}
+                y1={(row + 1) * ROW_HEIGHT}
+                y2={(row + 1) * ROW_HEIGHT}
               />
             ))}
 
-          {/* Row separators */}
-          {tasks.map((task, row) => (
-            <line
-              key={task.id}
-              className="timeline-row-line"
-              x1={0}
-              x2={width}
-              y1={HEADER_HEIGHT + (row + 1) * ROW_HEIGHT}
-              y2={HEADER_HEIGHT + (row + 1) * ROW_HEIGHT}
-            />
-          ))}
-
-          {/* Header: bottom row (days / weeks / months) with grid lines */}
-          {scale.minor.map((tick, index) => (
-            <g key={tick.offset}>
+            {/* Grid lines continuing the header's columns */}
+            {scale.minor.map((tick) => (
               <line
+                key={tick.offset}
                 className="timeline-grid-line"
                 x1={tick.offset * dayWidth}
                 x2={tick.offset * dayWidth}
-                y1={HEADER_HEIGHT / 2}
+                y1={0}
                 y2={height}
               />
-              {labelFits(scale.minor, index, totalDays, dayWidth) && (
-                <text
-                  className="timeline-tick"
-                  x={tick.offset * dayWidth + 4}
-                  y={HEADER_HEIGHT - 8}
-                >
-                  {tick.label}
-                </text>
-              )}
-            </g>
-          ))}
-
-          {/* Header: top row (months, or years at month zoom) */}
-          {scale.major.map((tick, index) => (
-            <g key={tick.offset}>
-              {/* Two segments, skipping the bottom header row's labels */}
+            ))}
+            {scale.major.map((tick) => (
               <line
+                key={tick.offset}
                 className="timeline-major-line"
                 x1={tick.offset * dayWidth}
                 x2={tick.offset * dayWidth}
                 y1={0}
-                y2={HEADER_HEIGHT / 2}
-              />
-              <line
-                className="timeline-major-line"
-                x1={tick.offset * dayWidth}
-                x2={tick.offset * dayWidth}
-                y1={HEADER_HEIGHT}
                 y2={height}
               />
-              {labelFits(scale.major, index, totalDays, dayWidth) && (
-                <text
-                  className="timeline-major-tick"
-                  x={tick.offset * dayWidth + 4}
-                  y={HEADER_HEIGHT / 2 - 7}
-                >
-                  {tick.label}
-                </text>
-              )}
-            </g>
-          ))}
-
-          <line
-            className="timeline-header-line"
-            x1={0}
-            x2={width}
-            y1={HEADER_HEIGHT}
-            y2={HEADER_HEIGHT}
-          />
-
-          {showToday && (
-            <line
-              className="timeline-today"
-              x1={(todayOffset + 0.5) * dayWidth}
-              x2={(todayOffset + 0.5) * dayWidth}
-              y1={HEADER_HEIGHT}
-              y2={height}
-            />
-          )}
-
-          {/* Arrowheads, used by the dependency lines below */}
-          <defs>
-            {["arrow", "arrow-broken"].map((id) => (
-              <marker
-                key={id}
-                id={id}
-                className={id}
-                viewBox="0 0 8 8"
-                refX="8"
-                refY="4"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto"
-              >
-                <path d="M 0 0 L 8 4 L 0 8 z" />
-              </marker>
             ))}
-          </defs>
 
-          {/* Dependency arrows; red when a task starts too early */}
-          {shownTasks.flatMap((task, row) =>
-            (task.dependencyIds ?? []).map((depId) => {
-              const depRow = shownTasks.findIndex((t) => t.id === depId)
-              if (depRow === -1) return null
-              const dep = shownTasks[depRow]
-              const broken = isDependencyBroken(task, dep)
-              return (
-                <path
-                  key={`${depId}->${task.id}`}
-                  className={
-                    broken ? "timeline-arrow is-broken" : "timeline-arrow"
-                  }
-                  d={arrowPath(dep, depRow, task, row)}
-                  markerEnd={broken ? "url(#arrow-broken)" : "url(#arrow)"}
-                />
-              )
-            }),
-          )}
+            {showToday && (
+              <line
+                className="timeline-today"
+                x1={(todayOffset + 0.5) * dayWidth}
+                x2={(todayOffset + 0.5) * dayWidth}
+                y1={0}
+                y2={height}
+              />
+            )}
 
-          {/* Task bars: full length, then the finished part on top.
+            {/* Arrowheads, used by the dependency lines below */}
+            <defs>
+              {["arrow", "arrow-broken"].map((id) => (
+                <marker
+                  key={id}
+                  id={id}
+                  className={id}
+                  viewBox="0 0 8 8"
+                  refX="8"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M 0 0 L 8 4 L 0 8 z" />
+                </marker>
+              ))}
+            </defs>
+
+            {/* Dependency arrows; red when a task starts too early */}
+            {shownTasks.flatMap((task, row) =>
+              (task.dependencyIds ?? []).map((depId) => {
+                const depRow = shownTasks.findIndex((t) => t.id === depId)
+                if (depRow === -1) return null
+                const dep = shownTasks[depRow]
+                const broken = isDependencyBroken(task, dep)
+                return (
+                  <path
+                    key={`${depId}->${task.id}`}
+                    className={
+                      broken ? "timeline-arrow is-broken" : "timeline-arrow"
+                    }
+                    d={arrowPath(dep, depRow, task, row)}
+                    markerEnd={broken ? "url(#arrow-broken)" : "url(#arrow)"}
+                  />
+                )
+              }),
+            )}
+
+            {/* Task bars: full length, then the finished part on top.
               While dragging, the bar shows where it would land. */}
-          {tasks.map((original, row) => {
-            const task = shownTasks[row]
-            const x = xOf(task.startDate)
-            const barWidth = xOf(task.endDate) - x
-            const y =
-              HEADER_HEIGHT + row * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2
-            const handleWidth = Math.min(handleBase, barWidth / 3)
-            return (
-              <g
-                key={task.id}
-                className="timeline-bar-group"
-                onPointerDown={(e) => startDrag(e, original, "move")}
-              >
-                <title>
-                  {`${task.name}: ${task.startDate} → ${task.endDate} (${task.progress}%)`}
-                </title>
-                <rect
-                  className="timeline-bar"
-                  x={x}
-                  y={y}
-                  width={barWidth}
-                  height={BAR_HEIGHT}
-                  rx={4}
-                />
-                <rect
-                  className="timeline-bar-progress"
-                  x={x}
-                  y={y}
-                  width={(barWidth * task.progress) / 100}
-                  height={BAR_HEIGHT}
-                  rx={4}
-                />
-                <rect
-                  className="timeline-handle"
-                  x={x - handleWidth / 2}
-                  y={y}
-                  width={handleWidth}
-                  height={BAR_HEIGHT}
-                  onPointerDown={(e) => startDrag(e, original, "resize-start")}
-                />
-                <rect
-                  className="timeline-handle"
-                  x={x + barWidth - handleWidth / 2}
-                  y={y}
-                  width={handleWidth}
-                  height={BAR_HEIGHT}
-                  onPointerDown={(e) => startDrag(e, original, "resize-end")}
-                />
-              </g>
-            )
-          })}
-        </svg>
+            {tasks.map((original, row) => {
+              const task = shownTasks[row]
+              const x = xOf(task.startDate)
+              const barWidth = xOf(task.endDate) - x
+              const y = row * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2
+              const handleWidth = Math.min(handleBase, barWidth / 3)
+              return (
+                <g
+                  key={task.id}
+                  className="timeline-bar-group"
+                  onPointerDown={(e) => startDrag(e, original, "move")}
+                >
+                  <title>
+                    {`${task.name}: ${task.startDate} → ${task.endDate} (${task.progress}%)`}
+                  </title>
+                  <rect
+                    className="timeline-bar"
+                    x={x}
+                    y={y}
+                    width={barWidth}
+                    height={BAR_HEIGHT}
+                    rx={4}
+                  />
+                  <rect
+                    className="timeline-bar-progress"
+                    x={x}
+                    y={y}
+                    width={(barWidth * task.progress) / 100}
+                    height={BAR_HEIGHT}
+                    rx={4}
+                  />
+                  <rect
+                    className="timeline-handle"
+                    x={x - handleWidth / 2}
+                    y={y}
+                    width={handleWidth}
+                    height={BAR_HEIGHT}
+                    onPointerDown={(e) =>
+                      startDrag(e, original, "resize-start")
+                    }
+                  />
+                  <rect
+                    className="timeline-handle"
+                    x={x + barWidth - handleWidth / 2}
+                    y={y}
+                    width={handleWidth}
+                    height={BAR_HEIGHT}
+                    onPointerDown={(e) => startDrag(e, original, "resize-end")}
+                  />
+                </g>
+              )
+            })}
+          </svg>
+        </div>
       </div>
     </div>
   )
