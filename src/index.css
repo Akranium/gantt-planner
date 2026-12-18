@@ -95,3 +95,28 @@ input:not([type="checkbox"]) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* Inputs keep a usable height even when empty. Without this, an empty
+   date input on iPhone collapses (it shows no "mm/dd/yyyy" text), which
+   makes it nearly impossible to tap. */
+input:not([type="checkbox"]) {
+  min-height: 2.25rem;
+}
+
+/* iPhone/iPad Safari only (-webkit-touch-callout exists only there): drop
+   the native date-field styling, which ignores width and centers the text.
+   Tapping still opens the iOS date picker. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    text-align: left;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
