@@ -57,3 +57,16 @@ export function getProjectRange(tasks: Task[]): DateRange | null {
   }
   return { start, end }
 }
+
+// The whole project's progress: each task counts by its length, so a long
+// task at 50% weighs more than a one-day task at 100%. 0 with no tasks.
+export function projectProgress(tasks: Task[]): number {
+  let days = 0
+  let done = 0
+  for (const task of tasks) {
+    const length = taskDuration(task)
+    days += length
+    done += (length * task.progress) / 100
+  }
+  return days === 0 ? 0 : Math.round((done / days) * 100)
+}

@@ -5,6 +5,7 @@ import {
   daysBetween,
   formatDisplayDate,
   getProjectRange,
+  projectProgress,
   taskDuration,
 } from "./dates"
 
@@ -61,5 +62,28 @@ describe("formatDisplayDate", () => {
   it("writes the day, short month and year", () => {
     expect(formatDisplayDate("2026-07-24")).toBe("24 Jul 2026")
     expect(formatDisplayDate("2027-01-05")).toBe("5 Jan 2027")
+  })
+})
+
+describe("projectProgress", () => {
+  const task = (startDate: string, endDate: string, progress: number) => ({
+    id: startDate,
+    name: "t",
+    startDate,
+    endDate,
+    progress,
+  })
+
+  it("weighs each task by its length", () => {
+    // 1 day at 100% and 3 days at 0%: 1 of 4 days done
+    const tasks = [
+      task("2026-01-01", "2026-01-02", 100),
+      task("2026-01-02", "2026-01-05", 0),
+    ]
+    expect(projectProgress(tasks)).toBe(25)
+  })
+
+  it("is 0 for a project without tasks", () => {
+    expect(projectProgress([])).toBe(0)
   })
 })
