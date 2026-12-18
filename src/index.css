@@ -2,12 +2,14 @@
 :root {
   --bg: #ffffff;
   --surface: #f7f8fa;
+  --raised: #ffffff; /* the selected zoom button, on a surface */
   --text: #1f2430;
   --text-muted: #5b6270;
   --border: #d0d4dc;
   --border-soft: #e4e7ec;
   --weekend: #f5f6f8;
   --accent: #3b73d9;
+  --accent-hover: #2f62c2;
   --accent-soft: #a8c7fa;
   --danger: #e5484d;
   --arrow: #a0a8b6;
@@ -39,12 +41,14 @@
   :root {
     --bg: #15171c;
     --surface: #1d2027;
+    --raised: #2c303a;
     --text: #e6e8ec;
     --text-muted: #9aa1ad;
     --border: #353a45;
     --border-soft: #2a2e37;
     --weekend: #1a1d23;
     --accent: #5b8ff0;
+    --accent-hover: #74a1f3;
     --accent-soft: #2f4a7a;
     --arrow: #5f6878;
 
@@ -72,6 +76,12 @@ body {
   padding: 1rem 1.5rem 3rem;
 }
 
+@media (max-width: 640px) {
+  #root {
+    padding: 1rem 1rem 2rem;
+  }
+}
+
 h1,
 h2,
 h3 {
@@ -85,27 +95,48 @@ input {
 }
 
 button {
-  padding: 0.35rem 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 500;
   cursor: pointer;
 }
 
 button:hover {
-  border-color: var(--accent);
+  background: var(--surface);
 }
 
-button[type="submit"] {
+/* Main actions: Add task, and Add / Save in the form */
+button[type="submit"],
+button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
 
+button[type="submit"]:hover,
+button.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Icons inside buttons are drawn with lines in the text color */
+button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 input:not([type="checkbox"]) {
-  padding: 0.35rem 0.5rem;
+  padding: 0.35rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg);
 }
 

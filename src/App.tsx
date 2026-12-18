@@ -46,7 +46,36 @@ function App() {
   return (
     <>
       <header className="app-header">
-        <h1>Mapplan</h1>
+        <h1 className="brand">
+          {/* Logo: three staggered bars, like a tiny Gantt chart */}
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <rect
+              className="logo-bar"
+              x="2"
+              y="4"
+              width="10"
+              height="4"
+              rx="2"
+            />
+            <rect
+              className="logo-bar"
+              x="7"
+              y="10"
+              width="13"
+              height="4"
+              rx="2"
+            />
+            <rect
+              className="logo-bar is-faint"
+              x="12"
+              y="16"
+              width="10"
+              height="4"
+              rx="2"
+            />
+          </svg>
+          Mapplan
+        </h1>
         <Toolbar
           project={project}
           onReplace={(next) => {
@@ -57,16 +86,31 @@ function App() {
       </header>
 
       <div className="project-bar">
-        <input
-          className="project-name"
-          aria-label="Project name"
-          value={project.name}
-          onChange={(e) =>
-            dispatch({ type: "renameProject", name: e.target.value })
-          }
-        />
+        {/* The pencil shows that the name can be edited */}
+        <label className="project-name-field">
+          <input
+            className="project-name"
+            aria-label="Project name"
+            value={project.name}
+            onChange={(e) =>
+              dispatch({ type: "renameProject", name: e.target.value })
+            }
+          />
+          <svg
+            className="pencil"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            aria-hidden="true"
+          >
+            <path d="M11.5 2.5l2 2L6 12l-2.75.75L4 10z" />
+          </svg>
+        </label>
         <div className="project-actions">
           <button className="primary" onClick={() => setForm({ mode: "add" })}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" />
+            </svg>
             Add task
           </button>
           <ZoomControl zoom={zoom} onChange={setZoom} />

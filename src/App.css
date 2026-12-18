@@ -5,7 +5,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  margin: 0 -1.5rem 1.25rem;
+  padding: 0.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.logo-bar {
+  fill: var(--accent);
+}
+
+.logo-bar.is-faint {
+  fill: var(--accent-soft);
 }
 
 .toolbar {
@@ -23,44 +41,83 @@
   margin-bottom: 0.75rem;
 }
 
+/* Project name: looks like a heading, shows it can be edited on hover */
+.project-name-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 input.project-name {
   font-size: 1.25rem;
   font-weight: 600;
   border-color: transparent;
   background: transparent;
   min-width: 16rem;
+  padding-right: 2rem;
+  margin-left: -0.6rem; /* line the text up with the content below */
 }
 
-input.project-name:hover,
+input.project-name:hover {
+  background: var(--surface);
+}
+
 input.project-name:focus {
   border-color: var(--border);
+  background: var(--bg);
 }
 
-/* Day / Week / Month buttons joined into one control */
+.pencil {
+  position: absolute;
+  right: 0.6rem;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.project-name-field:hover .pencil,
+.project-name:focus + .pencil {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: keep the pencil faintly visible */
+@media (hover: none) {
+  .pencil {
+    opacity: 0.6;
+  }
+}
+
+/* Day / Week / Month: a segmented control, the selected part raised */
 .zoom-control {
   display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 .zoom-control button {
-  border-radius: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.3rem 0.75rem;
 }
 
-.zoom-control button + button {
-  margin-left: -1px;
-}
-
-.zoom-control button:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.zoom-control button:last-child {
-  border-radius: 0 6px 6px 0;
+.zoom-control button:hover {
+  color: var(--text);
 }
 
 .zoom-control button[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px var(--border-soft);
 }
 
 /* Task table, inside a rounded box like the timeline */
@@ -475,12 +532,6 @@ svg.timeline-header {
   gap: 0.75rem;
 }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
 /* Pop-up form */
 .modal {
   width: min(40rem, calc(100vw - 2rem));
@@ -509,8 +560,13 @@ button.primary {
 
 /* Phones and narrow windows */
 @media (max-width: 640px) {
-  h1 {
-    font-size: 1.5rem;
+  .brand {
+    font-size: 1.4rem;
+  }
+
+  .app-header {
+    margin: 0 -1rem 1rem;
+    padding: 0.25rem 1rem 0.75rem;
   }
 
   .toolbar button {
