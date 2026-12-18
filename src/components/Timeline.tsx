@@ -475,7 +475,11 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                       the lower part of the bar, and it comes last so it
                       wins over the resize handles there. */}
                   <g
-                    className="timeline-progress-grip"
+                    className={
+                      draggingProgress
+                        ? "timeline-progress-grip is-active"
+                        : "timeline-progress-grip"
+                    }
                     onPointerDown={(e) => startDrag(e, original, "progress")}
                   >
                     <rect

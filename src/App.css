@@ -263,7 +263,8 @@ svg.timeline-header {
   cursor: grabbing;
 }
 
-/* Progress grip under each bar: faint until the bar is hovered */
+/* Progress grip under each bar: faint until the grip itself is hovered, so
+   it only lights up when dragging would change the progress */
 .timeline-progress-grip {
   cursor: col-resize;
 }
@@ -277,8 +278,17 @@ svg.timeline-header {
   opacity: 0.45;
 }
 
-.timeline-bar-group:hover .timeline-grip,
 .timeline-progress-grip:hover .timeline-grip {
+  opacity: 1;
+}
+
+/* While any bar is being dragged, passing over a grip doesn't light it;
+   only the grip being dragged stays lit */
+.timeline svg.is-dragging .timeline-progress-grip:hover .timeline-grip {
+  opacity: 0.45;
+}
+
+.timeline svg.is-dragging .timeline-progress-grip.is-active .timeline-grip {
   opacity: 1;
 }
 
