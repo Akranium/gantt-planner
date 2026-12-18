@@ -46,36 +46,7 @@ function App() {
   return (
     <>
       <header className="app-header">
-        <h1 className="brand">
-          {/* Logo: three staggered bars, like a tiny Gantt chart */}
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-            <rect
-              className="logo-bar"
-              x="2"
-              y="4"
-              width="10"
-              height="4"
-              rx="2"
-            />
-            <rect
-              className="logo-bar"
-              x="7"
-              y="10"
-              width="13"
-              height="4"
-              rx="2"
-            />
-            <rect
-              className="logo-bar is-faint"
-              x="12"
-              y="16"
-              width="10"
-              height="4"
-              rx="2"
-            />
-          </svg>
-          Mapplan
-        </h1>
+        <h1 className="brand">Mapplan</h1>
         <Toolbar
           project={project}
           onReplace={(next) => {
