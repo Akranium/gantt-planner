@@ -278,8 +278,12 @@ svg.timeline-header {
   opacity: 0.45;
 }
 
-.timeline-progress-grip:hover .timeline-grip {
-  opacity: 1;
+/* Only on devices with a real hover (a mouse): phones apply :hover after a
+   tap and keep it, which would leave the grip lit */
+@media (hover: hover) {
+  .timeline-progress-grip:hover .timeline-grip {
+    opacity: 1;
+  }
 }
 
 /* While any bar is being dragged, passing over a grip doesn't light it;
@@ -297,13 +301,6 @@ svg.timeline-header {
   font-weight: 600;
   fill: var(--text);
   pointer-events: none;
-}
-
-/* Touch screens have no hover, so the grip is always fully shown */
-@media (pointer: coarse) {
-  .timeline-grip {
-    opacity: 1;
-  }
 }
 
 /* Dependency arrows */
