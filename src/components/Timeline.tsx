@@ -9,6 +9,7 @@ import {
   getTimelineRange,
   getTimelineScale,
   labelFits,
+  wheelToScrollLeft,
   type DragMode,
   type Zoom,
 } from "../utils/timeline"
@@ -42,6 +43,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const timelineRef = useRef<HTMLDivElement>(null)
 
   // Start scrolled to the first task, and again whenever the zoom changes.
   // Deliberately not on every task change: that would make the chart jump
@@ -68,6 +70,27 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     }
     svg.addEventListener("touchstart", blockScrollOnBars, { passive: false })
     return () => svg.removeEventListener("touchstart", blockScrollOnBars)
+  }, [hasTasks])
+
+  // The mouse wheel scrolls the chart left/right instead of the page.
+  // Like the touch listener, it needs passive: false to stop page scrolling.
+  useEffect(() => {
+    const timeline = timelineRef.current
+    const scroller = scrollRef.current
+    if (!timeline || !scroller) return
+    function handleWheel(e: WheelEvent) {
+      if (!scroller || e.ctrlKey) return // Ctrl + wheel is browser zoom
+      const next = wheelToScrollLeft(
+        e,
+        scroller.scrollLeft,
+        scroller.scrollWidth - scroller.clientWidth,
+      )
+      if (next === null) return
+      e.preventDefault()
+      scroller.scrollLeft = next
+    }
+    timeline.addEventListener("wheel", handleWheel, { passive: false })
+    return () => timeline.removeEventListener("wheel", handleWheel)
   }, [hasTasks])
 
   if (!hasTasks) return null
@@ -145,7 +168,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   }
 
   return (
-    <div className="timeline">
+    <div className="timeline" ref={timelineRef}>
       <div className="timeline-labels">
         <div style={{ height: HEADER_HEIGHT }} />
         {tasks.map((task) => (

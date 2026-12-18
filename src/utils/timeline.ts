@@ -173,3 +173,24 @@ export function getInitialScrollDays(
   const lead = PADDING_DAYS[zoom]
   return Math.max(0, daysBetween(range.start, projectRange.start) - lead)
 }
+
+// Pixels per "line" when a mouse wheel reports lines (Firefox does)
+const WHEEL_LINE_HEIGHT = 16
+
+// Turns an up/down mouse wheel into left/right scrolling of the chart.
+// Returns the new scrollLeft, or null to let the browser handle the wheel:
+// sideways gestures (trackpads, Shift + wheel) already scroll sideways, and
+// at either end of the chart the page should scroll as usual.
+export function wheelToScrollLeft(
+  wheel: { deltaX: number; deltaY: number; deltaMode: number },
+  scrollLeft: number,
+  maxScrollLeft: number,
+): number | null {
+  if (Math.abs(wheel.deltaX) >= Math.abs(wheel.deltaY)) return null
+  const delta =
+    wheel.deltaMode === 1 ? wheel.deltaY * WHEEL_LINE_HEIGHT : wheel.deltaY
+  const atStart = scrollLeft <= 0 && delta < 0
+  const atEnd = scrollLeft >= maxScrollLeft - 1 && delta > 0
+  if (atStart || atEnd) return null
+  return Math.min(maxScrollLeft, Math.max(0, scrollLeft + delta))
+}

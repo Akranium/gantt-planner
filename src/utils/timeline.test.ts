@@ -6,6 +6,7 @@ import {
   getInitialScrollDays,
   getTimelineScale,
   labelFits,
+  wheelToScrollLeft,
 } from "./timeline"
 
 const task: Task = {
@@ -126,5 +127,35 @@ describe("getInitialScrollDays", () => {
   it("never scrolls before the start, and is 0 with no tasks", () => {
     expect(getInitialScrollDays([task], "day", "2026-01-01")).toBe(6)
     expect(getInitialScrollDays([], "day", "2026-01-01")).toBe(0)
+  })
+})
+
+describe("wheelToScrollLeft", () => {
+  const down = { deltaX: 0, deltaY: 100, deltaMode: 0 }
+  const up = { deltaX: 0, deltaY: -100, deltaMode: 0 }
+
+  it("scrolls right on wheel down and left on wheel up", () => {
+    expect(wheelToScrollLeft(down, 200, 1000)).toBe(300)
+    expect(wheelToScrollLeft(up, 200, 1000)).toBe(100)
+  })
+
+  it("stops exactly at the ends", () => {
+    expect(wheelToScrollLeft(down, 950, 1000)).toBe(1000)
+    expect(wheelToScrollLeft(up, 50, 1000)).toBe(0)
+  })
+
+  it("lets the page scroll when already at an end", () => {
+    expect(wheelToScrollLeft(down, 1000, 1000)).toBeNull()
+    expect(wheelToScrollLeft(up, 0, 1000)).toBeNull()
+  })
+
+  it("leaves sideways gestures to the browser", () => {
+    const sideways = { deltaX: 50, deltaY: 10, deltaMode: 0 }
+    expect(wheelToScrollLeft(sideways, 200, 1000)).toBeNull()
+  })
+
+  it("converts line-based wheels to pixels", () => {
+    const lines = { deltaX: 0, deltaY: 3, deltaMode: 1 }
+    expect(wheelToScrollLeft(lines, 0, 1000)).toBe(48)
   })
 })
