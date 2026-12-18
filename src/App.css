@@ -63,32 +63,140 @@ input.project-name:focus {
   color: #fff;
 }
 
-/* Task table */
+/* Task table, inside a rounded box like the timeline */
+.task-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
 .task-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 1.5rem;
 }
 
 .task-table th,
 .task-table td {
-  padding: 0.45rem 0.6rem;
+  padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--border-soft);
   text-align: left;
+  vertical-align: middle;
+}
+
+.task-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .task-table th {
+  background: var(--surface);
   color: var(--text-muted);
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.task-table td:last-child {
+.task-table td:first-child {
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .task-table tbody tr:hover {
+    background: var(--surface);
+  }
+}
+
+.date-cell {
   white-space: nowrap;
-  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.task-table td:last-child button + button {
-  margin-left: 0.4rem;
+/* A small bar next to the percentage */
+.progress-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  width: 4rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bar);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bar-progress);
+}
+
+.progress-track.is-done {
+  background: var(--done-soft);
+}
+
+.progress-track.is-done .progress-fill {
+  background: var(--done);
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chip {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.actions-cell {
+  white-space: nowrap;
+  text-align: right !important;
+}
+
+.actions-cell button + button {
+  margin-left: 0.25rem;
+}
+
+/* Quiet buttons: no box until hovered */
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+button.ghost:hover {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+button.ghost.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Hidden on screen, still read by screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .empty-message {
@@ -433,8 +541,18 @@ button.primary {
   }
 
   /* Task table becomes one card per task */
+  .task-table-wrap {
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
   .task-table thead {
     display: none;
+  }
+
+  .task-table tbody tr:last-child td {
+    border-bottom: none;
   }
 
   .task-table,
@@ -448,7 +566,7 @@ button.primary {
   .task-table tr {
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border-soft);
+    border: 1px solid var(--border);
     border-radius: 8px;
   }
 

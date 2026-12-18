@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import type { Task } from "../types"
-import { addDays, daysBetween, getProjectRange, taskDuration } from "./dates"
+import {
+  addDays,
+  daysBetween,
+  formatDisplayDate,
+  getProjectRange,
+  taskDuration,
+} from "./dates"
 
 function makeTask(startDate: string, endDate: string): Task {
   return { id: startDate, name: "T", startDate, endDate, progress: 0 }
@@ -48,5 +54,12 @@ describe("getProjectRange", () => {
       start: "2026-07-01",
       end: "2026-08-01",
     })
+  })
+})
+
+describe("formatDisplayDate", () => {
+  it("writes the day, short month and year", () => {
+    expect(formatDisplayDate("2026-07-24")).toBe("24 Jul 2026")
+    expect(formatDisplayDate("2027-01-05")).toBe("5 Jan 2027")
   })
 })

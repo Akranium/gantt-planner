@@ -19,6 +19,12 @@ export function toDateString(date: Date): string {
   return format(date, DATE_FORMAT)
 }
 
+// A date for people to read, like "24 Jul 2026". Only for display: the
+// stored format stays "YYYY-MM-DD".
+export function formatDisplayDate(date: string): string {
+  return format(toDate(date), "d MMM yyyy")
+}
+
 export function todayString(): string {
   return toDateString(new Date())
 }
