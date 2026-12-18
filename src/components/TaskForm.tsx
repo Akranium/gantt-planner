@@ -8,7 +8,7 @@ type TaskFormProps = {
   initialTask?: Task
   allTasks: Task[] // to choose dependencies from
   onSubmit: (task: Task) => void
-  onCancel?: () => void
+  onCancel: () => void
 }
 
 function TaskForm({
@@ -66,15 +66,7 @@ function TaskForm({
     }
 
     setError("")
-    onSubmit(task)
-
-    if (!isEditing) {
-      setName("")
-      setStartDate("")
-      setEndDate("")
-      setProgress("")
-      setDependencyIds([])
-    }
+    onSubmit(task) // App closes the pop-up, so there's no need to clear fields
   }
 
   return (
@@ -82,12 +74,7 @@ function TaskForm({
       <h3>{isEditing ? "Edit task" : "Add task"}</h3>
       <label>
         Name
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          // Jump to the form when editing starts (e.g. from a bar click)
-          autoFocus={isEditing}
-        />
+        <input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
         Start Date
@@ -140,11 +127,9 @@ function TaskForm({
       )}
       <div className="form-actions">
         <button type="submit">{isEditing ? "Save" : "Add"}</button>
-        {isEditing && onCancel && (
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
       </div>
       {error && (
         <p className="form-error" role="alert">
