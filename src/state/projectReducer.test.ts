@@ -38,6 +38,26 @@ describe("projectReducer", () => {
     expect(next.tasks).toEqual([{ ...dependent, dependencyIds: [] }])
   })
 
+  it("copies a task with a new id, right after the original", () => {
+    const start = { ...project, tasks: [taskA, taskB] }
+    const next = projectReducer(start, {
+      type: "copyTask",
+      id: "a",
+      newId: "a2",
+    })
+    expect(next.tasks.map((t) => t.id)).toEqual(["a", "a2", "b"])
+    expect(next.tasks[1]).toEqual({ ...taskA, id: "a2", name: "A (copy)" })
+  })
+
+  it("ignores copying a task that doesn't exist", () => {
+    const next = projectReducer(project, {
+      type: "copyTask",
+      id: "missing",
+      newId: "x",
+    })
+    expect(next).toBe(project)
+  })
+
   it("renames the project", () => {
     const next = projectReducer(project, { type: "renameProject", name: "X" })
     expect(next.name).toBe("X")

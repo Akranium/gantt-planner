@@ -3,10 +3,11 @@ import type { Task } from "../types"
 type TaskListProps = {
   tasks: Task[]
   onEdit: (id: string) => void
+  onCopy: (id: string) => void
   onDelete: (id: string) => void
 }
 
-function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
+function TaskList({ tasks, onEdit, onCopy, onDelete }: TaskListProps) {
   if (tasks.length === 0) {
     return (
       <p className="empty-message">
@@ -45,6 +46,7 @@ function TaskList({ tasks, onEdit, onDelete }: TaskListProps) {
             </td>
             <td data-label="Actions">
               <button onClick={() => onEdit(task.id)}>Edit</button>
+              <button onClick={() => onCopy(task.id)}>Copy</button>
               <button onClick={() => onDelete(task.id)}>Delete</button>
             </td>
           </tr>

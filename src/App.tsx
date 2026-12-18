@@ -83,6 +83,9 @@ function App() {
       <TaskList
         tasks={project.tasks}
         onEdit={openEdit}
+        onCopy={(id) =>
+          dispatch({ type: "copyTask", id, newId: crypto.randomUUID() })
+        }
         onDelete={handleDelete}
       />
 
