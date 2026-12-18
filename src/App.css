@@ -157,7 +157,7 @@ input.project-name:focus {
 
 .timeline-scroll {
   overflow: auto;
-  max-height: 60vh;
+  height: 60vh; /* fixed, so adding tasks never moves the page */
 }
 
 .timeline-grid {

@@ -55,6 +55,8 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
   // column), kept up to date as the window resizes: it decides whether the
   // project fits (centered) or scrolls
   const [visibleWidth, setVisibleWidth] = useState(0)
+  // Height available for task rows (the fixed box minus the date header)
+  const [visibleHeight, setVisibleHeight] = useState(0)
 
   const hasTasks = tasks.length > 0
   const today = todayString()
@@ -100,7 +102,7 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     }
     svg.addEventListener("touchstart", blockScrollOnBars, { passive: false })
     return () => svg.removeEventListener("touchstart", blockScrollOnBars)
-  }, [hasTasks])
+  }, []) // the timeline is always shown, so attach once
 
   // The mouse wheel: when there are more tasks than fit, it scrolls them
   // up/down (the browser does that by itself). Otherwise, and always over
@@ -128,21 +130,20 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     }
     timeline.addEventListener("wheel", handleWheel, { passive: false })
     return () => timeline.removeEventListener("wheel", handleWheel)
-  }, [hasTasks])
+  }, []) // the timeline is always shown, so attach once
 
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
-    const observer = new ResizeObserver(() =>
+    const observer = new ResizeObserver(() => {
       setVisibleWidth(
         scroller.clientWidth - (labelsRef.current?.offsetWidth ?? 0),
-      ),
-    )
+      )
+      setVisibleHeight(scroller.clientHeight - HEADER_HEIGHT)
+    })
     observer.observe(scroller)
     return () => observer.disconnect()
-  }, [hasTasks])
-
-  if (!hasTasks) return null
+  }, []) // the timeline is always shown, so attach once
 
   const isTouch = window.matchMedia("(pointer: coarse)").matches
   const handleBase = isTouch ? HANDLE_WIDTH.touch : HANDLE_WIDTH.mouse
@@ -152,7 +153,10 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
     ? visibleWidth
     : daysBetween(range.start, range.end) * dayWidth
   const totalDays = width / dayWidth // days that are actually visible
-  const height = tasks.length * ROW_HEIGHT // of the task rows, below the header
+  // The box has a fixed height, so the page below never moves. With few
+  // tasks the remaining space shows empty rows; with many, it scrolls.
+  const height = Math.max(tasks.length * ROW_HEIGHT, visibleHeight)
+  const rowCount = Math.ceil(height / ROW_HEIGHT) // including empty rows
   const todayOffset = daysBetween(range.start, today)
   const showToday = todayOffset >= 0 && todayOffset * dayWidth < width
 
@@ -287,7 +291,13 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
             />
           </svg>
 
-          <div className="timeline-labels" ref={labelsRef}>
+          {/* Same height as the chart: the last empty row is cut, as in the
+              chart, instead of making the box scroll */}
+          <div
+            className="timeline-labels"
+            ref={labelsRef}
+            style={{ height, overflow: "hidden" }}
+          >
             {tasks.map((task) => (
               <div
                 key={task.id}
@@ -297,6 +307,14 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
               >
                 {task.name}
               </div>
+            ))}
+            {/* Empty rows, matching the chart's empty rows */}
+            {Array.from({ length: rowCount - tasks.length }, (_, i) => (
+              <div
+                key={`empty-${i}`}
+                className="timeline-label"
+                style={{ height: ROW_HEIGHT }}
+              />
             ))}
           </div>
 
@@ -324,10 +342,10 @@ function Timeline({ tasks, zoom, onTaskChange, onEdit }: TimelineProps) {
                 />
               ))}
 
-            {/* Row separators */}
-            {tasks.map((task, row) => (
+            {/* Row separators, for empty rows too */}
+            {Array.from({ length: rowCount }, (_, row) => (
               <line
-                key={task.id}
+                key={row}
                 className="timeline-row-line"
                 x1={0}
                 x2={width}
